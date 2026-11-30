@@ -1,19 +1,36 @@
 import React, { Suspense } from 'react';
-import type { ClientDto } from '@egp/api-client';
+import type { ClientDto, CursorPagedResult } from '@egp/api-client';
 import { ClientsClientView } from './ClientsClientView';
 import { getAuthorizedApiClient } from '@/lib/api';
 import { getCurrentSession } from '@/lib/auth-guard';
 
 export const dynamic = 'force-dynamic';
 
-export default async function ClientsPage() {
+export default async function ClientsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
   const session = await getCurrentSession();
   const userRole = session?.role || 'SuperAdmin';
   const api = await getAuthorizedApiClient();
+  const sp = await searchParams;
 
-  let clients: ClientDto[] = [];
+  const pageSize = Number(sp.pageSize) || 15;
+  const cursor = sp.cursor ? Number(sp.cursor) : undefined;
+  const search = typeof sp.search === 'string' ? sp.search : undefined;
+
+  let initialData: CursorPagedResult<ClientDto> = {
+    items: [],
+    nextCursor: null,
+    prevCursor: null,
+    hasNextPage: false,
+    hasPreviousPage: false,
+    totalCount: 0
+  };
+
   try {
-    clients = await api.clients.getAll({ next: { tags: ['clients'] } });
+    initialData = await api.clients.getAll({ search, cursor, pageSize }, { next: { tags: ['clients'] } });
   } catch (err) {
     console.warn('[ClientsPage] Backend API is currently unreachable. Showing empty clients list.');
   }
@@ -28,7 +45,7 @@ export default async function ClientsPage() {
       </div>
 
       <Suspense fallback={<div style={{ color: '#94a3b8', padding: '2rem' }}>Loading clients...</div>}>
-        <ClientsClientView initialClients={clients} userRole={userRole} />
+        <ClientsClientView initialData={initialData} userRole={userRole} />
       </Suspense>
     </div>
   );

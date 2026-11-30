@@ -7,6 +7,15 @@ export interface ProblemDetails {
   errors?: Record<string, string[]>;
 }
 
+export interface CursorPagedResult<T> {
+  items: T[];
+  nextCursor: number | null;
+  prevCursor: number | null;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+  totalCount: number;
+}
+
 export interface ClientDto {
   id: number;
   name: string;
@@ -215,15 +224,16 @@ export interface TenderSaleDto {
   paymentBy: string;
   ts: number;
   margin: number;
-  commission: number;
+  poCommission: number;
   cs: number;
   pg: number;
   tenderWinner: string;
   noa: string;
   sell: number;
   totalInvest: number;
-  profit: number;
+  commission: number;
   paid: number;
+  totalDiscount: number;
   due: number;
   soldClient: string;
   remarks: string;
@@ -237,8 +247,9 @@ export interface TenderSaleSummaryDto {
   totalCount: number;
   totalSell: number;
   totalInvest: number;
-  totalProfit: number;
+  totalCommission: number;
   totalPaid: number;
+  totalDiscount: number;
   totalDue: number;
 }
 export enum InvoiceStatus {
@@ -280,12 +291,13 @@ export interface InvoicePaymentDto {
 export interface InvoiceDto {
   id: number;
   invoiceNumber: string;
-  clientId: number;
-  clientName: string;
-  clientPhone: string;
-  clientEmail: string;
+  clientId?: number | null;
+  clientName?: string | null;
+  clientPhone?: string | null;
+  clientEmail?: string | null;
   tenderId?: number | null;
   tenderRefId?: string | null;
+  tenderSaleId?: number | null;
   invoiceType: InvoiceType;
   invoiceDateUtc: string;
   status: InvoiceStatus;

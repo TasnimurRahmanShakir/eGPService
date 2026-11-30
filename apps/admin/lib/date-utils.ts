@@ -18,6 +18,18 @@ export function parseUtcDate(dateInput: string | Date | null | undefined): Date 
 }
 
 /**
+ * Formats a UTC timestamp into standard friendly date string (e.g. "26 June, 2026").
+ */
+export function formatFriendlyDate(dateInput: string | Date | null | undefined, fallback = '-'): string {
+  const d = parseUtcDate(dateInput);
+  if (!d) return fallback;
+  const day = d.getDate();
+  const month = d.toLocaleDateString('en-US', { month: 'long' });
+  const year = d.getFullYear();
+  return `${day} ${month}, ${year}`;
+}
+
+/**
  * Formats a UTC timestamp into the user's local date string (e.g. 10/16/2026).
  */
 export function formatLocalDate(dateInput: string | Date | null | undefined, fallback = '-'): string {

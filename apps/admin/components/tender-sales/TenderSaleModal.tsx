@@ -1,15 +1,29 @@
 'use client';
 
-import React, { useState, useTransition } from 'react';
+import React, { useState, useEffect, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button, Modal, Input } from '@egp/ui';
-import { AlertCircle, Sparkles } from 'lucide-react';
 import type { TenderSaleDto } from '@egp/api-client';
 import { TenderSaleCreateSchema, type TenderSaleCreateInput } from '@egp/schema';
-import { createTenderSaleAction, updateTenderSaleAction } from '@/app/actions/tenderSaleActions';
+import {
+  createTenderSaleAction,
+  updateTenderSaleAction,
+  fetchTenderSaleByIdAction,
+} from '@/app/actions/tenderSaleActions';
 import { parseUtcDate } from '@/lib/date-utils';
 import { toast } from 'sonner';
+import {
+  FileText,
+  DollarSign,
+  UserCheck,
+  TrendingUp,
+  Briefcase,
+  Calendar,
+  Layers,
+  Sparkles,
+  HelpCircle,
+} from 'lucide-react';
 
 interface TenderSaleModalProps {
   isOpen: boolean;
@@ -24,20 +38,78 @@ export function TenderSaleModal({
   saleToEdit,
   onSuccess,
 }: TenderSaleModalProps) {
+  const [freshSale, setFreshSale] = useState<TenderSaleDto | null | undefined>(undefined);
+  const [isLoadingDetails, setIsLoadingDetails] = useState<boolean>(false);
+
+  // When modal opens for edit, fetch fresh details from DB by ID
+  useEffect(() => {
+    if (!isOpen) {
+      setFreshSale(undefined);
+      return;
+    }
+
+    if (saleToEdit?.id) {
+      setIsLoadingDetails(true);
+      fetchTenderSaleByIdAction(saleToEdit.id)
+        .then((res) => {
+          if (res.success && res.data) {
+            setFreshSale(res.data);
+          } else {
+            setFreshSale(saleToEdit);
+          }
+        })
+        .catch(() => {
+          setFreshSale(saleToEdit);
+        })
+        .finally(() => {
+          setIsLoadingDetails(false);
+        });
+    } else {
+      setFreshSale(null);
+      setIsLoadingDetails(false);
+    }
+  }, [isOpen, saleToEdit?.id]);
+
+  const modalTitle = saleToEdit
+    ? `Edit Tender Sale — #${saleToEdit.tenderId || saleToEdit.id}`
+    : 'Create Tender Sale Entry';
+
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={saleToEdit ? 'Edit Tender Sale' : 'New Tender Sale Entry'}
-      maxWidth="860px"
+      title={modalTitle}
+      maxWidth="880px"
     >
       {isOpen && (
-        <TenderSaleForm
-          key={saleToEdit?.id ?? 'create'}
-          saleToEdit={saleToEdit}
-          onClose={onClose}
-          onSuccess={onSuccess}
-        />
+        isLoadingDetails ? (
+          <div style={{ padding: '4rem 1rem', textAlign: 'center', color: '#64748B' }}>
+            <div
+              style={{
+                width: '36px',
+                height: '36px',
+                border: '3px solid #E2E8F0',
+                borderTopColor: '#059669',
+                borderRadius: '50%',
+                animation: 'spin 0.8s linear infinite',
+                margin: '0 auto 1.25rem',
+              }}
+            />
+            <p style={{ fontSize: '0.9375rem', fontWeight: 600, color: '#1E293B' }}>
+              Fetching latest sale record from database...
+            </p>
+            <p style={{ fontSize: '0.8125rem', color: '#64748B', marginTop: '4px' }}>
+              Synchronizing ledger state &amp; investment formulas
+            </p>
+          </div>
+        ) : (
+          <TenderSaleForm
+            key={freshSale?.id ?? 'create'}
+            saleToEdit={freshSale ?? saleToEdit}
+            onClose={onClose}
+            onSuccess={onSuccess}
+          />
+        )
       )}
     </Modal>
   );
@@ -75,6 +147,7 @@ function TenderSaleForm({ saleToEdit, onClose, onSuccess }: TenderSaleFormProps)
     register,
     handleSubmit,
     setValue,
+    watch,
     getValues,
     formState: { errors },
   } = useForm<TenderSaleCreateInput>({
@@ -88,93 +161,95 @@ function TenderSaleForm({ saleToEdit, onClose, onSuccess }: TenderSaleFormProps)
       paymentBy: saleToEdit?.paymentBy ?? '',
       ts: saleToEdit?.ts ?? 0,
       margin: saleToEdit?.margin ?? 0,
-      commission: saleToEdit?.commission ?? 0,
+      poCommission: saleToEdit?.poCommission ?? 0,
       cs: saleToEdit?.cs ?? 0,
       pg: saleToEdit?.pg ?? 0,
       tenderWinner: saleToEdit?.tenderWinner ?? '',
       noa: saleToEdit?.noa ?? '',
       sell: saleToEdit?.sell ?? 0,
       totalInvest: saleToEdit?.totalInvest ?? 0,
-      profit: saleToEdit?.profit ?? 0,
+      commission: saleToEdit?.commission ?? 0,
       paid: saleToEdit?.paid ?? 0,
+      totalDiscount: saleToEdit?.totalDiscount ?? 0,
       due: saleToEdit?.due ?? 0,
       soldClient: saleToEdit?.soldClient ?? '',
       remarks: saleToEdit?.remarks ?? '',
     },
   });
 
-  const onFeeOrCommissionOrCsChange = () => {
+  // Watch calculated values for live display
+  const watchTotalInvest = watch('totalInvest') ?? 0;
+  const watchSell = watch('sell') ?? 0;
+  const watchCommission = watch('commission') ?? 0;
+
+  // Helper to parse numeric inputs safely so clearing/deleting text falls back to 0
+  const parseNum = (val: unknown): number => {
+    if (val === '' || val === null || val === undefined) return 0;
+    const n = Number(val);
+    return isNaN(n) ? 0 : Math.max(0, n);
+  };
+
+  // Calculate Total Invest = DocFee + PoComm + CS + PG
+  const onInvestComponentsChange = () => {
     const values = getValues();
-    const fee = Number(values.documentFee) || 0;
-    const comm = Number(values.commission) || 0;
-    const cs = Number(values.cs) || 0;
-    const newInvest = Math.max(0, fee + comm + cs);
+    const fee = parseNum(values.documentFee);
+    const poComm = parseNum(values.poCommission);
+    const cs = parseNum(values.cs);
+    const pg = parseNum(values.pg);
+    const newInvest = Math.max(0, fee + poComm + cs + pg);
 
-    setValue('totalInvest', newInvest);
+    setValue('totalInvest', newInvest, { shouldValidate: true });
 
-    const sell = Number(values.sell) || 0;
-    if (sell > 0) {
-      setValue('profit', sell - newInvest);
-    }
+    const sell = parseNum(values.sell);
+    // Only calculate commission if sell is provided (> 0)
+    setValue('commission', sell > 0 ? sell - newInvest : 0, { shouldValidate: true });
   };
 
   const onSellChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const rawVal = e.target.value;
-    const sellNum = rawVal === '' ? 0 : Math.max(0, Number(rawVal));
+    const sellNum = parseNum(rawVal);
 
     setValue('sell', sellNum, { shouldValidate: true });
 
     const values = getValues();
-    const currentInvest = Number(values.totalInvest) || 0;
-    const currentPaid = Number(values.paid) || 0;
+    const currentInvest = parseNum(values.totalInvest);
+    const currentPaid = parseNum(values.paid);
+    const currentDiscount = parseNum(values.totalDiscount);
 
-    if (sellNum > 0) {
-      setValue('profit', sellNum - currentInvest);
-      setValue('due', Math.max(0, sellNum - currentPaid));
-    } else {
-      setValue('profit', 0);
-      setValue('due', 0);
-    }
-  };
-
-  const onPaidChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const rawVal = e.target.value;
-    const paidNum = rawVal === '' ? 0 : Math.max(0, Number(rawVal));
-
-    setValue('paid', paidNum, { shouldValidate: true });
-
-    const values = getValues();
-    const sell = Number(values.sell) || 0;
-    if (sell > 0) {
-      setValue('due', Math.max(0, sell - paidNum));
-    }
+    // Only calculate commission and due if sell is entered
+    setValue('commission', sellNum > 0 ? sellNum - currentInvest : 0, { shouldValidate: true });
+    setValue('due', sellNum > 0 ? Math.max(0, sellNum - currentPaid - currentDiscount) : 0, { shouldValidate: true });
   };
 
   const applyAutoCalculations = () => {
     const values = getValues();
-    const fee = Number(values.documentFee) || 0;
-    const comm = Number(values.commission) || 0;
-    const cs = Number(values.cs) || 0;
-    const newInvest = Math.max(0, fee + comm + cs);
+    const fee = parseNum(values.documentFee);
+    const poComm = parseNum(values.poCommission);
+    const cs = parseNum(values.cs);
+    const pg = parseNum(values.pg);
+    const newInvest = Math.max(0, fee + poComm + cs + pg);
 
-    setValue('totalInvest', newInvest);
+    setValue('totalInvest', newInvest, { shouldValidate: true });
 
-    const sell = Number(values.sell) || 0;
-    if (sell > 0) {
-      setValue('profit', sell - newInvest);
-      const paid = Number(values.paid) || 0;
-      setValue('due', Math.max(0, sell - paid));
-    } else {
-      setValue('profit', 0);
-      setValue('due', 0);
-    }
-    toast.info('Formulas updated based on current inputs');
+    const sell = parseNum(values.sell);
+    const currentPaid = parseNum(values.paid);
+    const currentDiscount = parseNum(values.totalDiscount);
+
+    setValue('commission', sell > 0 ? sell - newInvest : 0, { shouldValidate: true });
+    setValue('due', sell > 0 ? Math.max(0, sell - currentPaid - currentDiscount) : 0, { shouldValidate: true });
+    toast.info('Calculations synchronized with current inputs');
+  };
+
+  const formatTk = (amount: number) => {
+    return Number(amount || 0).toLocaleString('en-IN', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
   };
 
   const onSubmit = (data: TenderSaleCreateInput) => {
     setServerError(null);
 
-    // Convert local user date (YYYY-MM-DD) to UTC ISO format for DB storage
     let utcDateIso: string | null = null;
     if (data.date) {
       const localDate = new Date(`${data.date}T00:00:00`);
@@ -195,14 +270,16 @@ function TenderSaleForm({ saleToEdit, onClose, onSuccess }: TenderSaleFormProps)
       documentFee: Number(data.documentFee) || 0,
       ts: Number(data.ts) || 0,
       margin: Number(data.margin) || 0,
-      commission: Number(data.commission) || 0,
+      poCommission: Number(data.poCommission) || 0,
       cs: Number(data.cs) || 0,
       pg: Number(data.pg) || 0,
       sell: Number(data.sell) || 0,
       totalInvest: Number(data.totalInvest) || 0,
-      profit: Number(data.profit) || 0,
-      paid: Number(data.paid) || 0,
-      due: Number(data.due) || 0,
+      commission: Number(data.commission) || 0,
+      // Retain existing ledger values
+      paid: Number(saleToEdit?.paid ?? 0),
+      totalDiscount: Number(saleToEdit?.totalDiscount ?? 0),
+      due: Math.max(0, (Number(data.sell) || 0) - Number(saleToEdit?.paid ?? 0) - Number(saleToEdit?.totalDiscount ?? 0)),
     };
 
     startTransition(async () => {
@@ -223,277 +300,274 @@ function TenderSaleForm({ saleToEdit, onClose, onSuccess }: TenderSaleFormProps)
     });
   };
 
+  const onInvalid = (fieldErrors: any) => {
+    console.warn('[TenderSaleForm] Validation Errors:', fieldErrors);
+    const firstKey = Object.keys(fieldErrors)[0];
+    if (firstKey) {
+      toast.error(`Please check ${firstKey}: ${fieldErrors[firstKey]?.message || 'Invalid input'}`);
+    }
+  };
+
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="tender-sales-form-container">
+    <form onSubmit={handleSubmit(onSubmit, onInvalid)} className="saas-modal-form">
       {/* Error banner */}
       {serverError && (
-        <div className="tender-sales-form-error-banner">
-          <AlertCircle size={18} style={{ flexShrink: 0 }} />
+        <div className="saas-alert saas-alert-danger">
           <span>{serverError}</span>
         </div>
       )}
 
-      {/* Section 1: Basic & Tender Information */}
-      <div className="tender-sales-form-section">
-        <div className="tender-sales-form-section-title">
-          Basic &amp; Tender Information
+      {/* 1. TENDER & PROCUREMENT IDENTITY */}
+      <div className="saas-card-section">
+        <div className="saas-card-header">
+          <div className="saas-card-header-title">
+            <span className="saas-icon-badge">
+              <FileText size={16} />
+            </span>
+            <div>
+              <h4 className="saas-title-text">Tender Information</h4>
+              <p className="saas-subtitle-text">Tender specification, license &amp; department details</p>
+            </div>
+          </div>
         </div>
-        <div className="tender-sales-grid-responsive">
+
+        <div className="saas-grid saas-grid-cols-3">
           <div>
-            <label className="tender-sales-field-label">DATE</label>
+            <label className="saas-label">
+              Date <span className="saas-required">*</span>
+            </label>
             <Input type="date" {...register('date')} />
           </div>
 
           <div>
-            <label className="tender-sales-field-label">TENDER ID</label>
+            <label className="saas-label">
+              Tender ID <span className="saas-required">*</span>
+            </label>
             <Input placeholder="e.g. 1262034" {...register('tenderId')} />
             {errors.tenderId && (
-              <span className="tender-sales-field-error">{errors.tenderId.message}</span>
+              <span className="saas-field-error">{errors.tenderId.message}</span>
             )}
           </div>
 
           <div>
-            <label className="tender-sales-field-label">NOA</label>
-            <Input placeholder="e.g. 28224466" {...register('noa')} />
-            {errors.noa && (
-              <span className="tender-sales-field-error">{errors.noa.message}</span>
+            <label className="saas-label">
+              Organization <span className="saas-required">*</span>
+            </label>
+            <Input placeholder="e.g. LGED, Tangail" {...register('organization')} />
+            {errors.organization && (
+              <span className="saas-field-error">{errors.organization.message}</span>
             )}
           </div>
 
           <div>
-            <label className="tender-sales-field-label">ORGANIZATION</label>
-            <Input placeholder="e.g. BSL CITY" {...register('organization')} />
-          </div>
-
-          <div className="tender-sales-grid-col2">
-            <label className="tender-sales-field-label">LICENSE</label>
-            <Input placeholder="e.g. SA, Babor, Northan, Sonex, MST" {...register('license')} />
-          </div>
-
-          <div>
-            <label className="tender-sales-field-label">PAYMENT BY</label>
-            <Input placeholder="e.g. me" {...register('paymentBy')} />
+            <label className="saas-label">
+              License <span className="saas-required">*</span>
+            </label>
+            <Input placeholder="e.g. M/S RAHMAN TRADERS" {...register('license')} />
+            {errors.license && (
+              <span className="saas-field-error">{errors.license.message}</span>
+            )}
           </div>
 
           <div>
-            <label className="tender-sales-field-label">TENDER WINNER</label>
-            <Input placeholder="e.g. SONEX INTERNATIONAL" {...register('tenderWinner')} />
+            <label className="saas-label">Payment By</label>
+            <Input placeholder="e.g. Cash / Bank" {...register('paymentBy')} />
+          </div>
+
+          <div>
+            <label className="saas-label">Tender Winner</label>
+            <Input placeholder="e.g. Joynal Abedin" {...register('tenderWinner')} />
+          </div>
+
+          <div>
+            <label className="saas-label">NOA Reference</label>
+            <Input placeholder="e.g. NOA-2026/09" {...register('noa')} />
+          </div>
+
+          <div>
+            <label className="saas-label">TS (৳)</label>
+            <Input
+              type="number"
+              min={0}
+              placeholder="0"
+              {...register('ts', {
+                setValueAs: (v) => (v === '' || v === null || v === undefined ? 0 : Number(v) || 0),
+              })}
+            />
+          </div>
+
+          <div>
+            <label className="saas-label">Margin (৳)</label>
+            <Input
+              type="number"
+              min={0}
+              placeholder="0"
+              {...register('margin', {
+                setValueAs: (v) => (v === '' || v === null || v === undefined ? 0 : Number(v) || 0),
+              })}
+            />
           </div>
         </div>
       </div>
 
-      {/* Section 2: Security & Guarantees */}
-      <div className="tender-sales-form-section">
-        <div className="tender-sales-form-section-title">
-          Securities &amp; Guarantees
-        </div>
-        <div className="tender-sales-grid-responsive">
-          <div>
-            <label className="tender-sales-field-label">TS (Tender Security)</label>
-            <Input
-              type="number"
-              min={0}
-              placeholder="0"
-              {...register('ts', { valueAsNumber: true })}
-            />
-            {errors.ts && (
-              <span className="tender-sales-field-error">{errors.ts.message}</span>
-            )}
+      {/* 2. INVESTMENT & SALES FINANCIALS */}
+      <div className="saas-card-section saas-card-highlight">
+        <div className="saas-card-header">
+          <div className="saas-card-header-title">
+            <span className="saas-icon-badge saas-icon-badge-emerald">
+              <DollarSign size={16} />
+            </span>
+            <div>
+              <h4 className="saas-title-text">Investment &amp; Sales Pricing</h4>
+              <p className="saas-subtitle-text">Manage acquisition costs, selling amount &amp; commission profit</p>
+            </div>
           </div>
 
-          <div>
-            <label className="tender-sales-field-label">MERGIN (Margin)</label>
-            <Input
-              type="number"
-              min={0}
-              placeholder="0"
-              {...register('margin', { valueAsNumber: true })}
-            />
-            {errors.margin && (
-              <span className="tender-sales-field-error">{errors.margin.message}</span>
-            )}
-          </div>
-
-          <div>
-            <label className="tender-sales-field-label">PG (Performance Guarantee)</label>
-            <Input
-              type="number"
-              min={0}
-              placeholder="0"
-              {...register('pg', { valueAsNumber: true })}
-            />
-            {errors.pg && (
-              <span className="tender-sales-field-error">{errors.pg.message}</span>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Section 3: Cost, Deal Financials & Calculations */}
-      <div className="tender-sales-form-section financials">
-        <div className="tender-sales-form-section-header">
-          <span className="tender-sales-form-section-title text-primary">
-            Financials
-          </span>
           <button
             type="button"
             onClick={applyAutoCalculations}
-            className="tender-sales-btn-recalc"
+            className="saas-btn-action-soft"
             title="Recalculate formulas based on inputs"
           >
-            Click to Re-calculate
+            <Sparkles size={13} /> Re-calculate Formulas
           </button>
         </div>
 
-        <div className="tender-sales-grid-responsive">
+        {/* 4 Cost Components */}
+        <div className="saas-cost-grid">
           <div>
-            <label className="tender-sales-field-label">DOCUMENT FEE</label>
+            <label className="saas-label">Document Fee (৳)</label>
             <Input
               type="number"
               min={0}
               placeholder="0"
               {...register('documentFee', {
-                valueAsNumber: true,
-                onChange: onFeeOrCommissionOrCsChange,
+                setValueAs: (v) => (v === '' || v === null || v === undefined ? 0 : Number(v) || 0),
+                onChange: onInvestComponentsChange,
               })}
             />
-            {errors.documentFee && (
-              <span className="tender-sales-field-error">{errors.documentFee.message}</span>
-            )}
           </div>
 
           <div>
-            <label className="tender-sales-field-label">COMMSSION</label>
+            <label className="saas-label">PO Commission (৳)</label>
             <Input
               type="number"
               min={0}
               placeholder="0"
-              {...register('commission', {
-                valueAsNumber: true,
-                onChange: onFeeOrCommissionOrCsChange,
+              {...register('poCommission', {
+                setValueAs: (v) => (v === '' || v === null || v === undefined ? 0 : Number(v) || 0),
+                onChange: onInvestComponentsChange,
               })}
             />
-            {errors.commission && (
-              <span className="tender-sales-field-error">{errors.commission.message}</span>
-            )}
           </div>
 
           <div>
-            <label className="tender-sales-field-label">CS</label>
+            <label className="saas-label">CS (৳)</label>
             <Input
               type="number"
               min={0}
               placeholder="0"
               {...register('cs', {
-                valueAsNumber: true,
-                onChange: onFeeOrCommissionOrCsChange,
+                setValueAs: (v) => (v === '' || v === null || v === undefined ? 0 : Number(v) || 0),
+                onChange: onInvestComponentsChange,
               })}
             />
-            {errors.cs && (
-              <span className="tender-sales-field-error">{errors.cs.message}</span>
-            )}
           </div>
 
           <div>
-            <label className="tender-sales-field-label text-primary">TOTAL INVEST</label>
+            <label className="saas-label">PG (৳)</label>
             <Input
               type="number"
               min={0}
               placeholder="0"
-              {...register('totalInvest', {
-                valueAsNumber: true,
-                onChange: () => {
-                  const values = getValues();
-                  const sell = Number(values.sell) || 0;
-                  if (sell > 0) {
-                    setValue('profit', sell - (Number(values.totalInvest) || 0));
-                  }
-                },
+              {...register('pg', {
+                setValueAs: (v) => (v === '' || v === null || v === undefined ? 0 : Number(v) || 0),
+                onChange: onInvestComponentsChange,
               })}
             />
-            {errors.totalInvest && (
-              <span className="tender-sales-field-error">{errors.totalInvest.message}</span>
-            )}
+          </div>
+        </div>
+
+        {/* Financial KPI Banner */}
+        <div className="saas-kpi-banner">
+          <div className="saas-kpi-block saas-kpi-invest">
+            <span className="saas-kpi-label">TOTAL INVESTMENT</span>
+            <span className="saas-kpi-value">৳ {formatTk(watchTotalInvest)}</span>
+            <span className="saas-kpi-subtext">Doc + PO + CS + PG</span>
           </div>
 
-          <div>
-            <label className="tender-sales-field-label">SELL</label>
+          <div className="saas-kpi-input-block">
+            <label className="saas-label saas-label-emphasis">
+              SELLING PRICE (৳) <span className="saas-required">*</span>
+            </label>
             <Input
               type="number"
               min={0}
               placeholder="0"
+              className="saas-input-selling"
               {...register('sell', {
                 valueAsNumber: true,
                 onChange: onSellChange,
               })}
             />
             {errors.sell && (
-              <span className="tender-sales-field-error">{errors.sell.message}</span>
+              <span className="saas-field-error">{errors.sell.message}</span>
             )}
           </div>
 
-          <div>
-            <label className="tender-sales-field-label text-primary">
-              PROFIT <span className="tender-sales-field-hint">(Can be negative)</span>
-            </label>
-            <Input
-              type="number"
-              placeholder="0"
-              {...register('profit', { valueAsNumber: true })}
-            />
-            {errors.profit && (
-              <span className="tender-sales-field-error">{errors.profit.message}</span>
-            )}
-          </div>
-
-          <div>
-            <label className="tender-sales-field-label">PAID</label>
-            <Input
-              type="number"
-              min={0}
-              placeholder="0"
-              {...register('paid', {
-                valueAsNumber: true,
-                onChange: onPaidChange,
-              })}
-            />
-            {errors.paid && (
-              <span className="tender-sales-field-error">{errors.paid.message}</span>
-            )}
-          </div>
-
-          <div>
-            <label className="tender-sales-field-label text-danger">DUE</label>
-            <Input
-              type="number"
-              min={0}
-              placeholder="0"
-              {...register('due', { valueAsNumber: true })}
-            />
-            {errors.due && (
-              <span className="tender-sales-field-error">{errors.due.message}</span>
+          <div className="saas-kpi-block saas-kpi-profit">
+            <span className="saas-kpi-label">NET COMMISSION / PROFIT</span>
+            {watchSell > 0 ? (
+              <>
+                <span
+                  className="saas-kpi-value"
+                  style={{ color: watchCommission < 0 ? '#DC2626' : '#059669' }}
+                >
+                  ৳ {formatTk(watchCommission)}
+                </span>
+                <span className="saas-kpi-subtext">Sell - Total Investment</span>
+              </>
+            ) : (
+              <>
+                <span className="saas-kpi-value" style={{ color: '#94A3B8', fontSize: '1rem' }}>
+                  —
+                </span>
+                <span className="saas-kpi-subtext">Awaiting Sell Amount</span>
+              </>
             )}
           </div>
         </div>
       </div>
 
-      {/* Section 4: Client & Remarks */}
-      <div className="tender-sales-form-section">
-        <div className="tender-sales-grid-responsive">
+      {/* 3. CLIENT ALLOCATION & NOTES */}
+      <div className="saas-card-section">
+        <div className="saas-card-header">
+          <div className="saas-card-header-title">
+            <span className="saas-icon-badge">
+              <UserCheck size={16} />
+            </span>
+            <div>
+              <h4 className="saas-title-text">Client Allocation &amp; Notes</h4>
+              <p className="saas-subtitle-text">Assign client receiver and add contextual transaction notes</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="saas-grid saas-grid-cols-2">
           <div>
-            <label className="tender-sales-field-label">SOLD CLIENT</label>
+            <label className="saas-label">Sold Client Name</label>
             <Input placeholder="e.g. Mahfuj" {...register('soldClient')} />
           </div>
 
           <div>
-            <label className="tender-sales-field-label">REMARKS</label>
-            <Input placeholder="e.g. Any notes or remarks" {...register('remarks')} />
+            <label className="saas-label">Remarks &amp; References</label>
+            <Input placeholder="e.g. Payment agreed over bank transfer..." {...register('remarks')} />
           </div>
         </div>
       </div>
 
-      {/* Footer actions */}
-      <div className="tender-sales-form-footer">
+      {/* Footer Actions */}
+      <div className="saas-modal-footer">
         <Button type="button" variant="secondary" onClick={onClose} disabled={isPending}>
           Cancel
         </Button>

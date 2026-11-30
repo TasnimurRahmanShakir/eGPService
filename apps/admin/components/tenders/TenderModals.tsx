@@ -39,14 +39,18 @@ interface CreateTenderModalProps {
   isOpen: boolean;
   onClose: () => void;
   clients?: ClientDto[];
+  defaultDate?: string | null;
 }
 
-export function CreateTenderModal({ isOpen, onClose, clients }: CreateTenderModalProps) {
+export function CreateTenderModal({ isOpen, onClose, clients, defaultDate }: CreateTenderModalProps) {
   const [isPending, startTransition] = useTransition();
   const [serverError, setServerError] = useState<string | null>(null);
 
-  const now = new Date();
-  const closingDefault = toLocalDatetimeInput(new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000));
+  // If a date is selected from the side filter (e.g. '2026-12-07'), default to that date with 12:00 PM; otherwise empty
+  const getInitialClosingDate = (): string => {
+    if (!defaultDate) return '';
+    return `${defaultDate}T12:00`;
+  };
 
   const {
     register,
@@ -59,13 +63,28 @@ export function CreateTenderModal({ isOpen, onClose, clients }: CreateTenderModa
     resolver: zodResolver(TenderCreateSchema),
     defaultValues: {
       tenderId: '',
-      closingDateTimeUtc: closingDefault,
+      closingDateTimeUtc: getInitialClosingDate(),
       department: '',
       clientId: null,
       liquidAssetAmount: null,
       appCode: '',
     },
   });
+
+  // Reset form when modal opens or selected filter date changes
+  useEffect(() => {
+    if (isOpen) {
+      reset({
+        tenderId: '',
+        closingDateTimeUtc: getInitialClosingDate(),
+        department: '',
+        clientId: null,
+        liquidAssetAmount: null,
+        appCode: '',
+      });
+      setServerError(null);
+    }
+  }, [isOpen, defaultDate, reset]);
 
   const clientId = watch('clientId');
 
@@ -113,30 +132,30 @@ export function CreateTenderModal({ isOpen, onClose, clients }: CreateTenderModa
           </div>
         )}
 
-        <div className="modal-form-grid-2">
+        <div className="modal-form-grid-even">
           <Input
-            label="Tender ID / Ref Number (Mandatory & Unique)"
+            label="Tender ID / Ref Number (Mandatory & Unique) *"
             placeholder="e.g. 1325138"
             {...register('tenderId')}
             error={errors.tenderId?.message}
           />
           <Input
-            label="Closing Date & Time"
+            label="Closing Date & Time *"
             type="datetime-local"
             {...register('closingDateTimeUtc')}
             error={errors.closingDateTimeUtc?.message}
           />
         </div>
 
-        <div className="modal-form-grid-2">
+        <div className="modal-form-grid-even">
           <Input
-            label="Department"
+            label="Department *"
             placeholder="e.g. EED, Jessore"
             {...register('department')}
             error={errors.department?.message}
           />
           <Combobox
-            label="Initial Client (Optional - Can add multiple later)"
+            label="Initial Client (Optional)"
             placeholder="Search or select client..."
             searchPlaceholder="Type client name or phone..."
             value={clientId}
@@ -146,7 +165,7 @@ export function CreateTenderModal({ isOpen, onClose, clients }: CreateTenderModa
           />
         </div>
 
-        <div className="modal-form-grid-2">
+        <div className="modal-form-grid-even">
           <Input
             label="Liquid Assets (৳) (Optional)"
             type="number"

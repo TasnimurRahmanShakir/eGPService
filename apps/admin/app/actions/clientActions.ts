@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath, revalidateTag } from 'next/cache';
-import { apiClient } from '@egp/api-client';
+import { apiClient, type ClientDto } from '@egp/api-client';
 import { ClientCreateSchema, ClientUpdateSchema, ClientSubscriptionCreateSchema } from '@egp/schema';
 import { formatErrorMessage } from '@/lib/format-error';
 
@@ -10,6 +10,27 @@ export interface ActionResult {
   message: string;
   data?: any;
   errors?: Record<string, string[]>;
+}
+
+export async function fetchClientsAction(params?: {
+  search?: string;
+  hasDue?: boolean;
+  cursor?: number;
+  pageSize?: number;
+}) {
+  try {
+    return await apiClient.clients.getAll(params, { cache: 'no-store' });
+  } catch (error) {
+    console.error('Failed to fetch clients:', error);
+    return {
+      items: [],
+      nextCursor: null,
+      prevCursor: null,
+      hasNextPage: false,
+      hasPreviousPage: false,
+      totalCount: 0
+    };
+  }
 }
 
 export async function createClientAction(formData: unknown): Promise<ActionResult> {
@@ -96,8 +117,8 @@ export async function addSubscriptionAction(formData: unknown): Promise<ActionRe
 
 export async function fetchClientOptionsAction() {
   try {
-    const clients = await apiClient.clients.getAll();
-    return clients.map((c) => ({
+    const res = await apiClient.clients.getAll({ pageSize: 100 });
+    return (res.items || []).map((c: ClientDto) => ({
       value: c.id,
       label: c.name,
       subLabel: `Phone: ${c.phone || 'N/A'} | Adv: ৳${(c.currentAdvance || 0).toLocaleString()} | Due: ৳${(c.currentDue || 0).toLocaleString()}`,

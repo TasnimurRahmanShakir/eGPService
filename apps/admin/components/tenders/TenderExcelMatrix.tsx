@@ -163,26 +163,16 @@ export function TenderExcelMatrix({
         } else if (tender.tenderers && tender.tenderers.length > 0) {
           const mapByClient = new Map<number, TendererMappingDto[]>();
           for (const m of tender.tenderers) {
-            const cId = m.clientId || tender.clientId || 0;
+            const cId = m.clientId || 0;
             if (!mapByClient.has(cId)) mapByClient.set(cId, []);
             mapByClient.get(cId)!.push(m);
           }
           clientGroups = Array.from(mapByClient.entries()).map(([cId, list]) => ({
             clientId: cId,
-            clientName: list[0]?.clientName || tender.clientName || 'Assigned Client',
+            clientName: list[0]?.clientName || 'Assigned Client',
             totalCharge: list.reduce((s, x) => s + x.chargeAmount, 0),
             tenderers: list,
           }));
-        } else if (tender.clientId) {
-          clientGroups = [
-            {
-              clientId: tender.clientId,
-              clientName: tender.clientName || `Client #${tender.clientId}`,
-              phone: null,
-              totalCharge: tender.chargeAmount || 0,
-              tenderers: [],
-            },
-          ];
         }
 
         const totalLicensesCount = clientGroups.reduce((sum, cg) => sum + cg.tenderers.length, 0);

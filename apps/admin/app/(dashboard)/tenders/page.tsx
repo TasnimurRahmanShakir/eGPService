@@ -22,7 +22,7 @@ export default async function TendersPage() {
       console.warn('[TendersPage] Failed to load closing index from backend:', err);
       return [] as TenderClosingIndexDto[];
     }),
-    api.tenders.getAll(undefined, todayStr, { cache: 'no-store' }, BD_TZ_OFFSET_MINUTES).catch((err) => {
+    api.tenders.getAll(undefined, todayStr, { cache: 'no-store' }, BD_TZ_OFFSET_MINUTES).then((r) => r.items || []).catch((err) => {
       console.warn('[TendersPage] Backend API is unreachable for date tenders:', err);
       return [] as TenderDto[];
     }),

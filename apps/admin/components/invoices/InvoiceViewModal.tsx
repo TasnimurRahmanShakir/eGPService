@@ -33,11 +33,18 @@ export function InvoiceViewModal({ invoice, isOpen, onClose }: InvoiceViewModalP
     }
   };
 
-  const getTypeBadge = (type: InvoiceType) => {
-    if (type === InvoiceType.OpeningBalance) {
+  const getTypeBadge = (type: InvoiceType | string) => {
+    if (type === InvoiceType.OpeningBalance || type === 'OpeningBalance') {
       return (
         <span style={{ fontSize: '0.75rem', fontWeight: 600, padding: '2px 8px', borderRadius: '4px', backgroundColor: '#FEF3C7', color: '#92400E' }}>
           Opening Balance
+        </span>
+      );
+    }
+    if (type === InvoiceType.TenderSale || type === 'TenderSale') {
+      return (
+        <span style={{ fontSize: '0.75rem', fontWeight: 600, padding: '2px 8px', borderRadius: '4px', backgroundColor: '#CCFBF1', color: '#0F766E' }}>
+          Tender Sale
         </span>
       );
     }
@@ -122,18 +129,20 @@ export function InvoiceViewModal({ invoice, isOpen, onClose }: InvoiceViewModalP
                 Billed To:
               </div>
               <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#0F172A' }}>
-                {invoice.clientName}
+                {invoice.clientName || (invoice.tenderSaleId ? 'Tender Sale' : 'Client')}
               </div>
-              <div style={{ fontSize: '0.875rem', color: '#475569', marginTop: '2px' }}>
-                Phone: {invoice.clientPhone || 'N/A'}
-              </div>
+              {invoice.clientPhone && (
+                <div style={{ fontSize: '0.875rem', color: '#475569', marginTop: '2px' }}>
+                  Phone: {invoice.clientPhone}
+                </div>
+              )}
               {invoice.clientEmail && (
                 <div style={{ fontSize: '0.875rem', color: '#475569', marginTop: '2px' }}>
                   Email: {invoice.clientEmail}
                 </div>
               )}
-              <div style={{ fontSize: '0.75rem', color: '#94A3B8', marginTop: '6px' }}>
-                Client ID: #{invoice.clientId}
+              <div style={{ fontSize: '0.75rem', color: '#0F766E', fontWeight: 600, marginTop: '6px' }}>
+                {invoice.tenderSaleId ? `Tender Sale #${invoice.tenderSaleId}` : (invoice.clientId ? `Client ID: #${invoice.clientId}` : '')}
               </div>
             </div>
 
@@ -145,6 +154,12 @@ export function InvoiceViewModal({ invoice, isOpen, onClose }: InvoiceViewModalP
                 <span style={{ color: '#64748B' }}>Invoice Date:</span>
                 <span style={{ fontWeight: 600 }}>{formatLocalDate(invoice.invoiceDateUtc)}</span>
               </div>
+              {invoice.tenderSaleId && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem', padding: '2px 0' }}>
+                  <span style={{ color: '#64748B' }}>Tender Sale ID:</span>
+                  <span style={{ fontWeight: 700, color: '#0F766E' }}>#{invoice.tenderSaleId}</span>
+                </div>
+              )}
               {invoice.tenderRefId && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem', padding: '2px 0' }}>
                   <span style={{ color: '#64748B' }}>Tender ID:</span>
@@ -153,7 +168,13 @@ export function InvoiceViewModal({ invoice, isOpen, onClose }: InvoiceViewModalP
               )}
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem', padding: '2px 0' }}>
                 <span style={{ color: '#64748B' }}>Type:</span>
-                <span style={{ fontWeight: 600 }}>{invoice.invoiceType === InvoiceType.Tender ? 'Per-Tender License Billing' : 'Client Opening Balance'}</span>
+                <span style={{ fontWeight: 600 }}>
+                  {invoice.invoiceType === InvoiceType.TenderSale || (invoice.invoiceType as string) === 'TenderSale'
+                    ? 'Tender Sale Billing'
+                    : invoice.invoiceType === InvoiceType.Tender || (invoice.invoiceType as string) === 'Tender'
+                    ? 'Per-Tender License Billing'
+                    : 'Client Opening Balance'}
+                </span>
               </div>
             </div>
           </div>

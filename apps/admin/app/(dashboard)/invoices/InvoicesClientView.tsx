@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useTransition, useMemo } from 'react';
+import React, { useState, useTransition, useMemo, useEffect, useRef } from 'react';
+import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import {
   FileText,
   Search,
@@ -15,102 +16,184 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { Button, Badge, DataTable, MoneyDisplay, type Column } from '@egp/ui';
-import { type InvoiceDto, type ClientDto, InvoiceStatus, InvoiceType } from '@egp/api-client';
-import { formatLocalDate } from '@/lib/date-utils';
-import { syncInvoicesAction } from '@/app/actions/invoiceActions';
+import { type InvoiceDto, type ClientDto, type CursorPagedResult, InvoiceStatus, InvoiceType } from '@egp/api-client';
+import { formatFriendlyDate } from '@/lib/date-utils';
+import { syncInvoicesAction, fetchInvoicesAction } from '@/app/actions/invoiceActions';
 import { InvoiceViewModal } from '@/components/invoices/InvoiceViewModal';
+import { CursorPagination } from '@/components/common/CursorPagination';
 import { toast } from 'sonner';
 
 interface InvoicesClientViewProps {
-  initialInvoices: InvoiceDto[];
+  initialData: CursorPagedResult<InvoiceDto>;
   clients: ClientDto[];
 }
 
-export function InvoicesClientView({ initialInvoices, clients }: InvoicesClientViewProps) {
-  const [invoices, setInvoices] = useState<InvoiceDto[]>(initialInvoices);
-  const [search, setSearch] = useState('');
-  const [selectedType, setSelectedType] = useState<string>('ALL');
-  const [selectedStatus, setSelectedStatus] = useState<string>('ALL');
-  const [selectedClientId, setSelectedClientId] = useState<string>('ALL');
+export function InvoicesClientView({ initialData, clients }: InvoicesClientViewProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  // Read URL searchParams on initial load to preserve state across page refresh
+  const initialSearch = searchParams.get('search') || '';
+  const initialType = searchParams.get('type') || 'ALL';
+  const initialStatus = searchParams.get('status') || 'ALL';
+  const initialClientId = searchParams.get('clientId') || 'ALL';
+  const initialPageSize = Number(searchParams.get('pageSize')) || 15;
+  const initialCursor = searchParams.get('cursor') ? Number(searchParams.get('cursor')) : undefined;
+
+  const [data, setData] = useState<CursorPagedResult<InvoiceDto>>(initialData);
+  const [search, setSearch] = useState(initialSearch);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
+  const [selectedType, setSelectedType] = useState<string>(initialType);
+  const [selectedStatus, setSelectedStatus] = useState<string>(initialStatus);
+  const [selectedClientId, setSelectedClientId] = useState<string>(initialClientId);
+  const [pageSize, setPageSize] = useState(initialPageSize);
+  const [cursorHistory, setCursorHistory] = useState<(number | undefined)[]>([initialCursor]);
+  const [currentCursorIndex, setCurrentCursorIndex] = useState(0);
+
   const [activeInvoice, setActiveInvoice] = useState<InvoiceDto | null>(null);
+  const [copiedId, setCopiedId] = useState<number | null>(null);
+  const [isLoading, startLoading] = useTransition();
   const [isSyncing, startSync] = useTransition();
+
+  // Debounce search input
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 300);
+    return () => clearTimeout(handler);
+  }, [search]);
+
+  // Sync state to URL search parameters
+  const updateUrlParams = (newParams: Record<string, string | number | undefined>) => {
+    const params = new URLSearchParams(searchParams.toString());
+    Object.entries(newParams).forEach(([k, v]) => {
+      if (v !== undefined && v !== '' && v !== 'ALL' && !(k === 'pageSize' && v === 15)) {
+        params.set(k, String(v));
+      } else {
+        params.delete(k);
+      }
+    });
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  };
+
+  // Load data from backend whenever filters or cursor changes
+  const loadPage = (cursor?: number) => {
+    startLoading(async () => {
+      const res = await fetchInvoicesAction({
+        clientId: selectedClientId !== 'ALL' ? Number(selectedClientId) : undefined,
+        invoiceType: selectedType !== 'ALL' ? selectedType : undefined,
+        status: selectedStatus !== 'ALL' ? selectedStatus : undefined,
+        search: debouncedSearch.trim() || undefined,
+        cursor,
+        pageSize,
+      });
+      setData(res);
+      updateUrlParams({
+        search: debouncedSearch.trim() || undefined,
+        type: selectedType,
+        status: selectedStatus,
+        clientId: selectedClientId,
+        pageSize: pageSize !== 15 ? pageSize : undefined,
+        cursor,
+      });
+    });
+  };
+
+  // Reset to first page when filters change
+  const isFirstRender = useRef(true);
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    setCursorHistory([undefined]);
+    setCurrentCursorIndex(0);
+    loadPage(undefined);
+  }, [debouncedSearch, selectedType, selectedStatus, selectedClientId, pageSize]);
+
+  const handleNextPage = () => {
+    if (!data.nextCursor || !data.hasNextPage) return;
+    const nextCursor = data.nextCursor;
+    setCursorHistory((prev) => [...prev.slice(0, currentCursorIndex + 1), nextCursor]);
+    setCurrentCursorIndex((prev) => prev + 1);
+    loadPage(nextCursor);
+  };
+
+  const handlePrevPage = () => {
+    if (currentCursorIndex <= 0) return;
+    const prevIndex = currentCursorIndex - 1;
+    setCurrentCursorIndex(prevIndex);
+    const prevCursor = cursorHistory[prevIndex];
+    loadPage(prevCursor);
+  };
+
+  const handleCopySalesId = (e: React.MouseEvent, id: number) => {
+    e.stopPropagation();
+    navigator.clipboard.writeText(id.toString());
+    setCopiedId(id);
+    toast.success(`Sales ID ${id} copied to clipboard`);
+    setTimeout(() => setCopiedId(null), 2000);
+  };
 
   const handleSync = () => {
     startSync(async () => {
       const res = await syncInvoicesAction();
       if (res.success) {
         toast.success(res.message);
-        window.location.reload();
+        loadPage(cursorHistory[currentCursorIndex]);
       } else {
         toast.error(res.message);
       }
     });
   };
 
-  const filteredInvoices = useMemo(() => {
-    return invoices.filter((inv) => {
-      // Type filter
-      if (selectedType !== 'ALL' && inv.invoiceType !== selectedType) {
-        return false;
-      }
-      // Status filter
-      if (selectedStatus !== 'ALL' && inv.status !== selectedStatus) {
-        return false;
-      }
-      // Client filter
-      if (selectedClientId !== 'ALL' && inv.clientId.toString() !== selectedClientId) {
-        return false;
-      }
-      // Search
-      if (search.trim()) {
-        const s = search.toLowerCase();
-        const matchesNo = inv.invoiceNumber.toLowerCase().includes(s);
-        const matchesClient = inv.clientName.toLowerCase().includes(s);
-        const matchesTender = inv.tenderRefId ? inv.tenderRefId.toLowerCase().includes(s) : false;
-        const matchesItem = inv.items.some((i) => i.description.toLowerCase().includes(s));
-        return matchesNo || matchesClient || matchesTender || matchesItem;
-      }
-      return true;
-    });
-  }, [invoices, selectedType, selectedStatus, selectedClientId, search]);
+  const invoices = data.items;
 
-  // Aggregate Metrics
+  // Aggregate Metrics for current view
   const totalInvoicedAmount = useMemo(() => {
-    return filteredInvoices.reduce((sum, inv) => sum + (inv.totalAmount || 0), 0);
-  }, [filteredInvoices]);
+    return invoices.reduce((sum, inv) => sum + (inv.totalAmount || 0), 0);
+  }, [invoices]);
 
   const totalPaidAmount = useMemo(() => {
-    return filteredInvoices.reduce((sum, inv) => sum + (inv.totalPaid || 0), 0);
-  }, [filteredInvoices]);
+    return invoices.reduce((sum, inv) => sum + (inv.totalPaid || 0), 0);
+  }, [invoices]);
 
   const totalDueAmount = useMemo(() => {
-    return filteredInvoices.reduce((sum, inv) => sum + (inv.dueAmount || 0), 0);
-  }, [filteredInvoices]);
+    return invoices.reduce((sum, inv) => sum + (inv.dueAmount || 0), 0);
+  }, [invoices]);
 
-  const getStatusBadge = (status: InvoiceStatus) => {
+  const getStatusText = (status: InvoiceStatus) => {
     switch (status) {
       case InvoiceStatus.Paid:
-        return <Badge variant="emerald" size="sm">PAID</Badge>;
+        return <span style={{ fontWeight: 700, fontSize: '0.8rem', color: '#059669' }}>PAID</span>;
       case InvoiceStatus.PartiallyPaid:
-        return <Badge variant="amber" size="sm">PARTIALLY PAID</Badge>;
+        return <span style={{ fontWeight: 700, fontSize: '0.8rem', color: '#D97706' }}>PARTIALLY PAID</span>;
       case InvoiceStatus.Cancelled:
-        return <Badge variant="slate" size="sm">CANCELLED</Badge>;
+        return <span style={{ fontWeight: 700, fontSize: '0.8rem', color: '#64748B' }}>CANCELLED</span>;
       case InvoiceStatus.Unpaid:
       default:
-        return <Badge variant="rose" size="sm">UNPAID</Badge>;
+        return <span style={{ fontWeight: 700, fontSize: '0.8rem', color: '#E11D48' }}>UNPAID</span>;
     }
   };
 
-  const getTypeBadge = (type: InvoiceType) => {
-    if (type === InvoiceType.OpeningBalance) {
+  const getTypeText = (type: InvoiceType | string) => {
+    if (type === InvoiceType.OpeningBalance || type === 'OpeningBalance') {
       return (
-        <span style={{ fontSize: '0.725rem', fontWeight: 600, padding: '2px 8px', borderRadius: '4px', backgroundColor: '#FEF3C7', color: '#92400E' }}>
+        <span style={{ fontSize: '0.825rem', fontWeight: 600, color: '#B45309' }}>
           Opening Balance
         </span>
       );
     }
+    if (type === InvoiceType.TenderSale || type === 'TenderSale') {
+      return (
+        <span style={{ fontSize: '0.825rem', fontWeight: 600, color: '#0F766E' }}>
+          Tender Sale
+        </span>
+      );
+    }
     return (
-      <span style={{ fontSize: '0.725rem', fontWeight: 600, padding: '2px 8px', borderRadius: '4px', backgroundColor: '#EEF2FF', color: '#4338CA' }}>
+      <span style={{ fontSize: '0.825rem', fontWeight: 600, color: '#4338CA' }}>
         Tender
       </span>
     );
@@ -122,57 +205,108 @@ export function InvoicesClientView({ initialInvoices, clients }: InvoicesClientV
       accessorKey: 'invoiceNumber',
       width: '180px',
       cell: (inv) => (
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <button
-            onClick={() => setActiveInvoice(inv)}
-            style={{
-              background: 'none',
-              border: 'none',
-              padding: 0,
-              fontFamily: 'monospace',
-              fontSize: '0.85rem',
-              fontWeight: 700,
-              color: '#0F766E',
-              cursor: 'pointer',
-              textAlign: 'left',
-              textDecoration: 'underline',
-              textUnderlineOffset: '2px'
-            }}
-          >
-            {inv.invoiceNumber}
-          </button>
-          <span style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '2px' }} suppressHydrationWarning>
-            {formatLocalDate(inv.invoiceDateUtc)}
-          </span>
-        </div>
+        <button
+          onClick={() => setActiveInvoice(inv)}
+          style={{
+            background: 'none',
+            border: 'none',
+            padding: 0,
+            fontFamily: 'monospace',
+            fontSize: '0.85rem',
+            fontWeight: 700,
+            color: '#0F766E',
+            cursor: 'pointer',
+            textAlign: 'left',
+            textDecoration: 'none'
+          }}
+          onMouseEnter={(e) => (e.currentTarget.style.color = '#0D9488')}
+          onMouseLeave={(e) => (e.currentTarget.style.color = '#0F766E')}
+        >
+          {inv.invoiceNumber}
+        </button>
+      ),
+    },
+    {
+      header: 'Date',
+      accessorKey: 'invoiceDateUtc',
+      width: '140px',
+      cell: (inv) => (
+        <span style={{ fontSize: '0.825rem', color: '#475569', fontWeight: 500 }} suppressHydrationWarning>
+          {formatFriendlyDate(inv.invoiceDateUtc)}
+        </span>
       ),
     },
     {
       header: 'Client / Firm',
       accessorKey: 'clientName',
-      cell: (inv) => (
-        <div>
-          <div style={{ fontWeight: 600, color: '#1F2937' }}>{inv.clientName}</div>
-          <div style={{ fontSize: '0.75rem', color: '#64748B' }}>
-            {inv.clientPhone || `ID #${inv.clientId}`}
+      cell: (inv) => {
+        if (inv.tenderSaleId || inv.invoiceType === 'TenderSale' || !inv.clientId) {
+          const saleId = inv.tenderSaleId;
+          return (
+            <div>
+              <div style={{ fontWeight: 600, color: '#1F2937' }}>
+                {inv.clientName && inv.clientName !== 'Tender Sale' ? inv.clientName : 'Tender Sale'}
+              </div>
+              {saleId ? (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '5px', marginTop: '2px' }}>
+                  <span style={{ fontSize: '0.75rem', color: '#0F766E', fontWeight: 600 }}>
+                    Sales ID: {saleId}
+                  </span>
+                  <button
+                    onClick={(e) => handleCopySalesId(e, saleId)}
+                    title="Copy Sales ID"
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      padding: '2px',
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: copiedId === saleId ? '#059669' : '#0F766E',
+                      opacity: 0.85,
+                      borderRadius: '3px',
+                      transition: 'all 0.15s ease',
+                    }}
+                    onMouseEnter={(e) => (e.currentTarget.style.opacity = '1')}
+                    onMouseLeave={(e) => (e.currentTarget.style.opacity = '0.85')}
+                  >
+                    {copiedId === saleId ? (
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
+                    ) : (
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                      </svg>
+                    )}
+                  </button>
+                </div>
+              ) : (
+                <div style={{ fontSize: '0.75rem', color: '#0F766E', fontWeight: 600 }}>
+                  Tender Sale
+                </div>
+              )}
+            </div>
+          );
+        }
+
+        return (
+          <div>
+            <div style={{ fontWeight: 600, color: '#1F2937' }}>{inv.clientName}</div>
+            <div style={{ fontSize: '0.75rem', color: '#64748B' }}>
+              {inv.clientPhone || (inv.clientId ? `ID #${inv.clientId}` : '')}
+            </div>
           </div>
-        </div>
-      ),
+        );
+      },
     },
     {
       header: 'Type',
       accessorKey: 'invoiceType',
-      width: '140px',
-      cell: (inv) => (
-        <div>
-          {getTypeBadge(inv.invoiceType)}
-          {inv.tenderRefId && (
-            <div style={{ fontSize: '0.75rem', color: '#0F766E', fontWeight: 600, marginTop: '2px' }}>
-              Ref #{inv.tenderRefId}
-            </div>
-          )}
-        </div>
-      ),
+      width: '130px',
+      cell: (inv) => getTypeText(inv.invoiceType),
     },
     {
       header: 'Items',
@@ -216,8 +350,8 @@ export function InvoicesClientView({ initialInvoices, clients }: InvoicesClientV
     {
       header: 'Status',
       accessorKey: 'status',
-      width: '120px',
-      cell: (inv) => getStatusBadge(inv.status),
+      width: '110px',
+      cell: (inv) => getStatusText(inv.status),
     },
     {
       header: 'Action',
@@ -247,7 +381,7 @@ export function InvoicesClientView({ initialInvoices, clients }: InvoicesClientV
           </div>
           <div>
             <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#64748B' }}>Total Invoices</div>
-            <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0F172A' }}>{filteredInvoices.length}</div>
+            <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0F172A' }}>{data.totalCount}</div>
           </div>
         </div>
 
@@ -323,6 +457,7 @@ export function InvoicesClientView({ initialInvoices, clients }: InvoicesClientV
             <option value="ALL">All Types</option>
             <option value={InvoiceType.Tender}>Tender Invoices</option>
             <option value={InvoiceType.OpeningBalance}>Opening Balance</option>
+            <option value={InvoiceType.TenderSale}>Tender Sales</option>
           </select>
 
           {/* Status Filter */}
@@ -384,13 +519,24 @@ export function InvoicesClientView({ initialInvoices, clients }: InvoicesClientV
       </div>
 
       {/* Main Table */}
-      <div style={{ backgroundColor: '#ffffff', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '1rem', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
+      <div style={{ backgroundColor: '#ffffff', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '1rem', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', opacity: isLoading ? 0.7 : 1, transition: 'opacity 0.2s ease' }}>
         <DataTable
           columns={columns}
-          data={filteredInvoices}
+          data={invoices}
           keyExtractor={(inv) => inv.id}
           emptyTitle="No invoices found"
           emptySubtitle="No invoices match your selected filters."
+        />
+        <CursorPagination
+          totalCount={data.totalCount}
+          itemCount={invoices.length}
+          hasNextPage={data.hasNextPage}
+          hasPreviousPage={currentCursorIndex > 0}
+          onNext={handleNextPage}
+          onPrev={handlePrevPage}
+          isLoading={isLoading}
+          pageSize={pageSize}
+          onPageSizeChange={(newSize) => setPageSize(newSize)}
         />
       </div>
 

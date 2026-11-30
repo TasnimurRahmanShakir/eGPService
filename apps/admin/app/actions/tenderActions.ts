@@ -240,8 +240,8 @@ export async function recordPaymentAction(formData: PaymentSchemaType | unknown)
 
 export async function fetchTendererOptionsAction() {
   try {
-    const tenderers = await apiClient.tenderers.getAll();
-    return tenderers.map((t) => ({
+    const res = await apiClient.tenderers.getAll({ pageSize: 100 });
+    return (res.items || []).map((t) => ({
       value: t.id,
       label: t.name,
       subLabel: `User: ${t.username}`,
@@ -263,7 +263,8 @@ export async function fetchTenderClosingIndexAction(days: number = 30, utcOffset
 
 export async function fetchTendersByDateAction(closingDate?: string, utcOffsetMinutes?: number) {
   try {
-    return await apiClient.tenders.getAll(undefined, closingDate, { cache: 'no-store' }, utcOffsetMinutes);
+    const res = await apiClient.tenders.getAll(undefined, closingDate, { cache: 'no-store' }, utcOffsetMinutes);
+    return res.items || [];
   } catch (error) {
     console.error(`Failed to fetch tenders for date ${closingDate}:`, error);
     return [];

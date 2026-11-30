@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { apiClient } from '@egp/api-client';
+import { apiClient, type ClientDto, type TenderDto } from '@egp/api-client';
 import { Badge, MoneyDisplay } from '@egp/ui';
 import {
   Users,
@@ -19,12 +19,16 @@ export const dynamic = 'force-dynamic';
 async function getDashboardData() {
   try {
     const api = await getAuthorizedApiClient();
-    const [clients, tenders, auditLogs] = await Promise.all([
-      api.clients.getAll({ next: { tags: ['clients'], revalidate: 0 } }).catch(() => []),
-      api.tenders.getAll(undefined, undefined, { next: { tags: ['tenders'], revalidate: 0 } }).catch(() => []),
+    const [clientsRes, tendersRes, auditLogs] = await Promise.all([
+      api.clients.getAll({ pageSize: 100 }, { next: { tags: ['clients'], revalidate: 0 } }).catch(() => ({ items: [] as ClientDto[], totalCount: 0 })),
+      api.tenders.getAll({ pageSize: 100 }, undefined, { next: { tags: ['tenders'], revalidate: 0 } }).catch(() => ({ items: [] as TenderDto[], totalCount: 0 })),
       api.auditLogs.getLogs({ pageSize: 5 }, { next: { revalidate: 0 } }).catch(() => []),
     ]);
-    return { clients, tenders, auditLogs };
+    return {
+      clients: clientsRes.items || [],
+      tenders: tendersRes.items || [],
+      auditLogs: Array.isArray(auditLogs) ? auditLogs : []
+    };
   } catch {
     return { clients: [], tenders: [], auditLogs: [] };
   }

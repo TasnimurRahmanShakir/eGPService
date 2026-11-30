@@ -1,40 +1,114 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useTransition, useEffect, useRef } from 'react';
+import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { Plus, Sparkles, CheckCircle2, XCircle, AlertCircle, ShieldCheck, Pencil, FileText } from 'lucide-react';
 import { Button, Badge, DataTable, MoneyDisplay, type Column } from '@egp/ui';
-import type { ClientDto, ClientDetailDto } from '@egp/api-client';
+import type { ClientDto, ClientDetailDto, CursorPagedResult } from '@egp/api-client';
 import { CreateClientModal, EditClientModal, AddSubscriptionModal } from '@/components/clients/ClientModals';
 import { ClientLedgerModal } from '@/components/clients/ClientLedgerModal';
-import { getClientDetailAction } from '@/app/actions/clientActions';
+import { getClientDetailAction, fetchClientsAction } from '@/app/actions/clientActions';
+import { CursorPagination } from '@/components/common/CursorPagination';
 import { formatLocalDate } from '@/lib/date-utils';
 
 interface ClientsClientViewProps {
-  initialClients: ClientDto[];
+  initialData: CursorPagedResult<ClientDto>;
   userRole?: 'SuperAdmin' | 'Operator';
 }
 
-export function ClientsClientView({ initialClients, userRole = 'SuperAdmin' }: ClientsClientViewProps) {
+export function ClientsClientView({ initialData, userRole = 'SuperAdmin' }: ClientsClientViewProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const initialSearch = searchParams.get('search') || '';
+  const initialPageSize = Number(searchParams.get('pageSize')) || 15;
+  const initialCursor = searchParams.get('cursor') ? Number(searchParams.get('cursor')) : undefined;
+
   const isOperator = userRole === 'Operator';
-  const [search, setSearch] = useState('');
+  const [data, setData] = useState<CursorPagedResult<ClientDto>>(initialData);
+  const [search, setSearch] = useState(initialSearch);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
+  const [pageSize, setPageSize] = useState(initialPageSize);
+  const [cursorHistory, setCursorHistory] = useState<(number | undefined)[]>([initialCursor]);
+  const [currentCursorIndex, setCurrentCursorIndex] = useState(0);
+
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingClient, setEditingClient] = useState<ClientDto | null>(null);
   const [selectedSubClient, setSelectedSubClient] = useState<{ id: number; name: string } | null>(null);
   const [selectedLedgerClient, setSelectedLedgerClient] = useState<ClientDetailDto | null>(null);
   const [loadingLedgerId, setLoadingLedgerId] = useState<number | null>(null);
+  const [isLoading, startLoading] = useTransition();
 
-  const filtered = initialClients.filter((c) =>
-    c.name.toLowerCase().includes(search.toLowerCase()) ||
-    c.email.toLowerCase().includes(search.toLowerCase()) ||
-    c.phone.toLowerCase().includes(search.toLowerCase())
-  );
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 300);
+    return () => clearTimeout(handler);
+  }, [search]);
 
-  const totalClients = initialClients.length;
-  const purchasedCount = initialClients.filter((c) => c.hasPurchasedSolution).length;
-  const totalChargeSum = initialClients.reduce((sum, c) => sum + (c.totalCharge || 0), 0);
-  const totalPaymentSum = initialClients.reduce((sum, c) => sum + (c.totalPayment || 0), 0);
-  const totalAdvanceSum = initialClients.reduce((sum, c) => sum + (c.currentAdvance || 0), 0);
-  const totalDueSum = initialClients.reduce((sum, c) => sum + (c.currentDue || 0), 0);
+  const updateUrlParams = (newParams: Record<string, string | number | undefined>) => {
+    const params = new URLSearchParams(searchParams.toString());
+    Object.entries(newParams).forEach(([k, v]) => {
+      if (v !== undefined && v !== '' && !(k === 'pageSize' && v === 15)) {
+        params.set(k, String(v));
+      } else {
+        params.delete(k);
+      }
+    });
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  };
+
+  const loadPage = (cursor?: number) => {
+    startLoading(async () => {
+      const res = await fetchClientsAction({
+        search: debouncedSearch.trim() || undefined,
+        cursor,
+        pageSize,
+      });
+      setData(res);
+      updateUrlParams({
+        search: debouncedSearch.trim() || undefined,
+        pageSize: pageSize !== 15 ? pageSize : undefined,
+        cursor,
+      });
+    });
+  };
+
+  const isFirstRender = useRef(true);
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    setCursorHistory([undefined]);
+    setCurrentCursorIndex(0);
+    loadPage(undefined);
+  }, [debouncedSearch, pageSize]);
+
+  const handleNextPage = () => {
+    if (!data.nextCursor || !data.hasNextPage) return;
+    const nextCursor = data.nextCursor;
+    setCursorHistory((prev) => [...prev.slice(0, currentCursorIndex + 1), nextCursor]);
+    setCurrentCursorIndex((prev) => prev + 1);
+    loadPage(nextCursor);
+  };
+
+  const handlePrevPage = () => {
+    if (currentCursorIndex <= 0) return;
+    const prevIndex = currentCursorIndex - 1;
+    setCurrentCursorIndex(prevIndex);
+    const prevCursor = cursorHistory[prevIndex];
+    loadPage(prevCursor);
+  };
+
+  const clients = data.items;
+  const totalClients = data.totalCount;
+  const purchasedCount = clients.filter((c) => c.hasPurchasedSolution).length;
+  const totalChargeSum = clients.reduce((sum, c) => sum + (c.totalCharge || 0), 0);
+  const totalPaymentSum = clients.reduce((sum, c) => sum + (c.totalPayment || 0), 0);
+  const totalAdvanceSum = clients.reduce((sum, c) => sum + (c.currentAdvance || 0), 0);
+  const totalDueSum = clients.reduce((sum, c) => sum + (c.currentDue || 0), 0);
 
   const allColumns: Column<ClientDto>[] = [
     {
@@ -266,20 +340,33 @@ export function ClientsClientView({ initialClients, userRole = 'SuperAdmin' }: C
       </div>
 
       {/* Reusable Data Table */}
-      <DataTable
-        data={filtered}
-        columns={columns}
-        searchPlaceholder="Search clients by name, phone or email..."
-        searchValue={search}
-        onSearchChange={setSearch}
-        headerActions={
-          <Button variant="primary" icon={<Plus size={16} />} onClick={() => setIsCreateOpen(true)}>
-            Add Client
-          </Button>
-        }
-        emptyTitle="No clients found"
-        emptySubtitle="Register your first procurement client to track tenders and opening balances."
-      />
+      <div style={{ opacity: isLoading ? 0.7 : 1, transition: 'opacity 0.2s ease' }}>
+        <DataTable
+          data={clients}
+          columns={columns}
+          searchPlaceholder="Search clients by name, phone or email..."
+          searchValue={search}
+          onSearchChange={setSearch}
+          headerActions={
+            <Button variant="primary" icon={<Plus size={16} />} onClick={() => setIsCreateOpen(true)}>
+              Add Client
+            </Button>
+          }
+          emptyTitle="No clients found"
+          emptySubtitle="Register your first procurement client to track tenders and opening balances."
+        />
+        <CursorPagination
+          totalCount={totalClients}
+          itemCount={clients.length}
+          hasNextPage={data.hasNextPage}
+          hasPreviousPage={currentCursorIndex > 0}
+          onNext={handleNextPage}
+          onPrev={handlePrevPage}
+          isLoading={isLoading}
+          pageSize={pageSize}
+          onPageSizeChange={(newSize) => setPageSize(newSize)}
+        />
+      </div>
 
       {/* Modals */}
       <CreateClientModal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} />

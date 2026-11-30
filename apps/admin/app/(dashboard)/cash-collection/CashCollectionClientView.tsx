@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { useState, useTransition, useEffect, useRef } from 'react';
+import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import {
   Plus,
   Receipt,
@@ -18,14 +18,17 @@ import {
   TrendingUp,
   AlertTriangle
 } from 'lucide-react';
-import { Button, Badge, DataTable, MoneyDisplay, type Column, Select } from '@egp/ui';
-import type { CashCollectionDto, CashCollectionSummaryDto, ClientDto } from '@egp/api-client';
+import { Button, DataTable, MoneyDisplay, type Column, Select } from '@egp/ui';
+import type { CashCollectionDto, CashCollectionSummaryDto, ClientDto, CursorPagedResult } from '@egp/api-client';
+import { formatFriendlyDate } from '@/lib/date-utils';
 import { CollectCashModal } from '@/components/cash-collection/CollectCashModal';
 import { CashReceiptModal } from '@/components/cash-collection/CashReceiptModal';
 import { fetchCashCollectionsAction, fetchCashCollectionSummaryAction } from '@/app/actions/cashCollectionActions';
+import { CursorPagination } from '@/components/common/CursorPagination';
+import { toast } from 'sonner';
 
 interface CashCollectionClientViewProps {
-  initialCollections: CashCollectionDto[];
+  initialData: CursorPagedResult<CashCollectionDto>;
   initialSummary: CashCollectionSummaryDto;
   clients: ClientDto[];
 }
@@ -42,65 +45,139 @@ const PAYMENT_METHODS = [
 ];
 
 export function CashCollectionClientView({
-  initialCollections,
+  initialData,
   initialSummary,
   clients,
 }: CashCollectionClientViewProps) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
 
-  const [collections, setCollections] = useState<CashCollectionDto[]>(initialCollections);
+  const initialSearch = searchParams.get('search') || '';
+  const initialMethod = searchParams.get('method') || 'All';
+  const initialPageSize = Number(searchParams.get('pageSize')) || 15;
+  const initialCursor = searchParams.get('cursor') ? Number(searchParams.get('cursor')) : undefined;
+
+  const [data, setData] = useState<CursorPagedResult<CashCollectionDto>>(initialData);
   const [summary, setSummary] = useState<CashCollectionSummaryDto>(initialSummary);
 
-  const [search, setSearch] = useState('');
-  const [selectedMethod, setSelectedMethod] = useState('All');
+  const [search, setSearch] = useState(initialSearch);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
+  const [selectedMethod, setSelectedMethod] = useState(initialMethod);
+  const [pageSize, setPageSize] = useState(initialPageSize);
+  const [cursorHistory, setCursorHistory] = useState<(number | undefined)[]>([initialCursor]);
+  const [currentCursorIndex, setCurrentCursorIndex] = useState(0);
+
   const [isCollectOpen, setIsCollectOpen] = useState(false);
   const [receiptCollection, setReceiptCollection] = useState<CashCollectionDto | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [isLoading, startLoading] = useTransition();
+
+  // Debounce search input
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 300);
+    return () => clearTimeout(handler);
+  }, [search]);
+
+  const updateUrlParams = (newParams: Record<string, string | number | undefined>) => {
+    const params = new URLSearchParams(searchParams.toString());
+    Object.entries(newParams).forEach(([k, v]) => {
+      if (v !== undefined && v !== '' && v !== 'All' && !(k === 'pageSize' && v === 15)) {
+        params.set(k, String(v));
+      } else {
+        params.delete(k);
+      }
+    });
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  };
+
+  const loadPage = (cursor?: number) => {
+    startLoading(async () => {
+      const res = await fetchCashCollectionsAction({
+        paymentMethod: selectedMethod !== 'All' ? selectedMethod : undefined,
+        search: debouncedSearch.trim() || undefined,
+        cursor,
+        pageSize,
+      });
+      setData(res);
+      updateUrlParams({
+        search: debouncedSearch.trim() || undefined,
+        method: selectedMethod,
+        pageSize: pageSize !== 15 ? pageSize : undefined,
+        cursor,
+      });
+    });
+  };
+
+  const isFirstRender = useRef(true);
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    setCursorHistory([undefined]);
+    setCurrentCursorIndex(0);
+    loadPage(undefined);
+  }, [debouncedSearch, selectedMethod, pageSize]);
+
+  const handleNextPage = () => {
+    if (!data.nextCursor || !data.hasNextPage) return;
+    const nextCursor = data.nextCursor;
+    setCursorHistory((prev) => [...prev.slice(0, currentCursorIndex + 1), nextCursor]);
+    setCurrentCursorIndex((prev) => prev + 1);
+    loadPage(nextCursor);
+  };
+
+  const handlePrevPage = () => {
+    if (currentCursorIndex <= 0) return;
+    const prevIndex = currentCursorIndex - 1;
+    setCurrentCursorIndex(prevIndex);
+    const prevCursor = cursorHistory[prevIndex];
+    loadPage(prevCursor);
+  };
+
+  const handleCopyText = (e: React.MouseEvent, text: string, label: string) => {
+    e.stopPropagation();
+    navigator.clipboard.writeText(text);
+    setCopiedKey(text);
+    toast.success(`${label} copied to clipboard`);
+    setTimeout(() => setCopiedKey(null), 2000);
+  };
 
   const refreshData = async () => {
-    startTransition(async () => {
+    startLoading(async () => {
       const [newCollections, newSummary] = await Promise.all([
-        fetchCashCollectionsAction(),
+        fetchCashCollectionsAction({
+          paymentMethod: selectedMethod !== 'All' ? selectedMethod : undefined,
+          search: debouncedSearch.trim() || undefined,
+          cursor: cursorHistory[currentCursorIndex],
+          pageSize,
+        }),
         fetchCashCollectionSummaryAction(),
       ]);
-      setCollections(newCollections);
+      setData(newCollections);
       setSummary(newSummary);
       router.refresh();
     });
   };
 
-  const filteredCollections = collections.filter((c) => {
-    const q = search.toLowerCase();
-    const matchesSearch =
-      !search ||
-      c.voucherNo.toLowerCase().includes(q) ||
-      c.clientName.toLowerCase().includes(q) ||
-      (c.clientPhone && c.clientPhone.toLowerCase().includes(q)) ||
-      (c.trxId && c.trxId.toLowerCase().includes(q)) ||
-      (c.bankName && c.bankName.toLowerCase().includes(q)) ||
-      (c.chequeNo && c.chequeNo.toLowerCase().includes(q)) ||
-      c.collectedByName.toLowerCase().includes(q);
+  const collections = data.items;
 
-    const matchesMethod =
-      selectedMethod === 'All' ||
-      c.paymentMethod.toLowerCase() === selectedMethod.toLowerCase();
-
-    return matchesSearch && matchesMethod;
-  });
-
-  const getMethodBadgeVariant = (method: string): 'emerald' | 'amber' | 'blue' | 'slate' => {
+  const getMethodTextColor = (method: string): string => {
     switch (method.toLowerCase()) {
       case 'cash':
-        return 'emerald';
+        return '#059669'; // Emerald
       case 'bkash':
       case 'nagad':
       case 'rocket':
-        return 'amber';
+        return '#D97706'; // Amber
       case 'bank transfer':
       case 'cheque':
-        return 'blue';
+        return '#2563EB'; // Blue
       default:
-        return 'slate';
+        return '#475569'; // Slate
     }
   };
 
@@ -108,7 +185,7 @@ export function CashCollectionClientView({
     {
       header: 'Voucher No',
       accessorKey: 'voucherNo',
-      width: '130px',
+      width: '140px',
       cell: (c) => (
         <button
           onClick={() => setReceiptCollection(c)}
@@ -122,8 +199,19 @@ export function CashCollectionClientView({
           title="Click to view & print money receipt"
         >
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-            <Receipt size={14} style={{ color: '#4F46E5' }} />
-            <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#4F46E5', fontSize: '0.8125rem', textDecoration: 'underline' }}>
+            <Receipt size={14} style={{ color: '#0F766E' }} />
+            <span
+              style={{
+                fontFamily: 'monospace',
+                fontWeight: 700,
+                color: '#0F766E',
+                fontSize: '0.8125rem',
+                textDecoration: 'none',
+                transition: 'color 0.15s ease'
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.color = '#0D9488')}
+              onMouseLeave={(e) => (e.currentTarget.style.color = '#0F766E')}
+            >
               {c.voucherNo}
             </span>
           </span>
@@ -133,15 +221,12 @@ export function CashCollectionClientView({
     {
       header: 'Collection Date',
       accessorKey: 'collectionDateUtc',
-      width: '120px',
-      cell: (c) => {
-        const d = new Date(c.collectionDateUtc);
-        return (
-          <span style={{ fontSize: '0.8125rem', color: '#475569' }} suppressHydrationWarning>
-            {d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
-          </span>
-        );
-      },
+      width: '130px',
+      cell: (c) => (
+        <span style={{ fontSize: '0.8125rem', color: '#475569', fontWeight: 500 }} suppressHydrationWarning>
+          {formatFriendlyDate(c.collectionDateUtc)}
+        </span>
+      ),
     },
     {
       header: 'Client',
@@ -149,9 +234,40 @@ export function CashCollectionClientView({
       cell: (c) => (
         <div>
           <div style={{ fontWeight: 600, color: '#1F2937', fontSize: '0.875rem' }}>{c.clientName}</div>
-          {c.clientPhone && (
-            <div style={{ fontSize: '0.75rem', color: '#64748B' }}>{c.clientPhone}</div>
-          )}
+          {c.clientPhone ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '5px', marginTop: '2px' }}>
+              <span style={{ fontSize: '0.75rem', color: '#64748B' }}>{c.clientPhone}</span>
+              <button
+                onClick={(e) => handleCopyText(e, c.clientPhone || '', 'Phone number')}
+                title="Copy phone number"
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  padding: '2px',
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: copiedKey === c.clientPhone ? '#059669' : '#94A3B8',
+                  borderRadius: '3px',
+                  transition: 'all 0.15s ease'
+                }}
+                onMouseEnter={(e) => (e.currentTarget.style.color = '#0F766E')}
+                onMouseLeave={(e) => (e.currentTarget.style.color = copiedKey === c.clientPhone ? '#059669' : '#94A3B8')}
+              >
+                {copiedKey === c.clientPhone ? (
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                ) : (
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                  </svg>
+                )}
+              </button>
+            </div>
+          ) : null}
         </div>
       ),
     },
@@ -159,15 +275,42 @@ export function CashCollectionClientView({
       header: 'Payment Method & Details',
       cell: (c) => (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <Badge variant={getMethodBadgeVariant(c.paymentMethod)} size="sm">
+          <div>
+            <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: getMethodTextColor(c.paymentMethod) }}>
               {c.paymentMethod}
-            </Badge>
+            </span>
           </div>
           {c.trxId && (
-            <span style={{ fontSize: '0.72rem', color: '#64748B', fontFamily: 'monospace' }}>
-              Trx: {c.trxId} {c.senderPhone ? `(${c.senderPhone})` : ''}
-            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+              <span style={{ fontSize: '0.72rem', color: '#64748B', fontFamily: 'monospace' }}>
+                Trx: {c.trxId} {c.senderPhone ? `(${c.senderPhone})` : ''}
+              </span>
+              <button
+                onClick={(e) => handleCopyText(e, c.trxId || '', 'Trx ID')}
+                title="Copy Trx ID"
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  padding: '1px',
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: copiedKey === c.trxId ? '#059669' : '#94A3B8',
+                }}
+              >
+                {copiedKey === c.trxId ? (
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                ) : (
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                  </svg>
+                )}
+              </button>
+            </div>
           )}
           {c.bankName && (
             <span style={{ fontSize: '0.72rem', color: '#64748B' }}>
@@ -355,15 +498,28 @@ export function CashCollectionClientView({
       </div>
 
       {/* Main Collections Data Table */}
-      <DataTable
-        data={filteredCollections}
-        columns={columns}
-        searchPlaceholder="Search by voucher #, client, phone, TrxID, bank, officer..."
-        searchValue={search}
-        onSearchChange={setSearch}
-        emptyTitle="No cash collection vouchers found"
-        emptySubtitle="Click 'Receive Cash Collection' to record client due payments with money receipt generation."
-      />
+      <div style={{ opacity: isLoading ? 0.7 : 1, transition: 'opacity 0.2s ease' }}>
+        <DataTable
+          data={collections}
+          columns={columns}
+          searchPlaceholder="Search by voucher #, client, phone, TrxID, bank, officer..."
+          searchValue={search}
+          onSearchChange={setSearch}
+          emptyTitle="No cash collection vouchers found"
+          emptySubtitle="Click 'Receive Cash Collection' to record client due payments with money receipt generation."
+        />
+        <CursorPagination
+          totalCount={data.totalCount}
+          itemCount={collections.length}
+          hasNextPage={data.hasNextPage}
+          hasPreviousPage={currentCursorIndex > 0}
+          onNext={handleNextPage}
+          onPrev={handlePrevPage}
+          isLoading={isLoading}
+          pageSize={pageSize}
+          onPageSizeChange={(newSize) => setPageSize(newSize)}
+        />
+      </div>
 
       {/* Receive Cash Modal */}
       {isCollectOpen && (

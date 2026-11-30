@@ -1328,47 +1328,110 @@ textarea {
   width: 100%;
 }
 
-.tender-sales-kpi-grid {
+.tender-sales-kpi-grid-4 {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.15rem;
 }
 
-.tender-sales-kpi-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  padding: 1.1rem;
-  box-shadow: var(--shadow-sm);
+@media (max-width: 1200px) {
+  .tender-sales-kpi-grid-4 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .tender-sales-kpi-grid-4 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tender-sales-biz-kpi-card {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 1.25rem 1.35rem;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04);
   display: flex;
   flex-direction: column;
-  transition: border-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard);
+  justify-content: space-between;
+  gap: 0.5rem;
+  transition: transform var(--duration-fast), box-shadow var(--duration-fast), border-color var(--duration-fast);
 }
 
-.tender-sales-kpi-card:hover {
-  border-color: var(--border-strong);
-  box-shadow: var(--shadow-md);
+.tender-sales-biz-kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 12px -2px rgba(0, 0, 0, 0.08);
+  border-color: #CBD5E1;
 }
 
-.tender-sales-kpi-title {
-  font-size: 0.8rem;
-  color: var(--muted-foreground);
-  font-weight: 500;
+.biz-kpi-header {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
 }
 
-.tender-sales-kpi-value {
-  font-size: 1.5rem;
+.biz-kpi-icon-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.biz-kpi-icon-badge.bg-blue {
+  background: #EFF6FF;
+  color: #2563EB;
+}
+
+.biz-kpi-icon-badge.bg-indigo {
+  background: #EEF2FF;
+  color: #4F46E5;
+}
+
+.biz-kpi-icon-badge.bg-emerald {
+  background: #ECFDF5;
+  color: #059669;
+}
+
+.biz-kpi-icon-badge.bg-red {
+  background: #FEF2F2;
+  color: #DC2626;
+}
+
+.biz-kpi-title {
+  font-size: 0.72rem;
   font-weight: 700;
-  margin-top: 4px;
-  font-family: var(--font-sans);
+  color: #64748B;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
-.tender-sales-kpi-value.text-default { color: var(--foreground); }
-.tender-sales-kpi-value.text-teal { color: var(--primary); }
-.tender-sales-kpi-value.text-indigo { color: #4338CA; }
-.tender-sales-kpi-value.text-green { color: var(--success); }
-.tender-sales-kpi-value.text-red { color: var(--danger); }
-.tender-sales-kpi-value.text-sky { color: #0284C7; }
+.biz-kpi-value {
+  font-size: 1.65rem;
+  font-weight: 800;
+  font-family: inherit;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.biz-kpi-value.text-blue { color: #1E40AF; }
+.biz-kpi-value.text-indigo { color: #3730A3; }
+.biz-kpi-value.text-emerald { color: #047857; }
+.biz-kpi-value.text-red { color: #DC2626; }
+.biz-kpi-value.text-default { color: #0F172A; }
+
+.biz-kpi-subtext {
+  font-size: 0.75rem;
+  color: #64748B;
+  border-top: 1px dashed #F1F5F9;
+  padding-top: 0.5rem;
+  margin-top: 0.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
 
 /* Filter Bar */
 .tender-sales-filter-card {
@@ -1444,7 +1507,8 @@ textarea {
   color: var(--foreground);
 }
 
-.tender-sales-action-group {
+.tender-sales-action-group,
+.tender-sales-btn-group {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -1643,35 +1707,229 @@ textarea {
   font-size: 0.875rem;
 }
 
-.tender-sales-form-section {
-  background: var(--surface-subtle);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  padding: 1rem;
+/* ==========================================================================
+   Modern SaaS Modal Form Styles (Tender Sales & Enterprise Modals)
+   ========================================================================== */
+.saas-modal-form {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 1.15rem;
 }
 
-.tender-sales-form-section.financials {
-  background: var(--primary-subtle);
-  border-color: var(--primary-border);
+.saas-alert {
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
 }
 
-.tender-sales-form-section-header {
+.saas-alert-danger {
+  background-color: #FEF2F2;
+  border: 1px solid #FECDD3;
+  color: #B91C1C;
+}
+
+.saas-card-section {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.03);
+  transition: border-color var(--duration-fast);
+}
+
+.saas-card-section:focus-within {
+  border-color: #CBD5E1;
+}
+
+.saas-card-highlight {
+  background: #FAFCFF;
+  border: 1px solid #E0E7FF;
+}
+
+.saas-card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #F1F5F9;
 }
 
-.tender-sales-form-section-title {
-  font-size: 0.875rem;
+.saas-card-header-title {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.saas-icon-badge {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #EEF2FF;
+  color: #4F46E5;
+  border: 1px solid #E0E7FF;
+}
+
+.saas-icon-badge-emerald {
+  background-color: #ECFDF5;
+  color: #059669;
+  border-color: #D1FAE5;
+}
+
+.saas-title-text {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: #0F172A;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.saas-subtitle-text {
+  font-size: 0.75rem;
+  color: #64748B;
+  margin: 2px 0 0 0;
+}
+
+.saas-btn-action-soft {
+  font-size: 0.75rem;
   font-weight: 600;
-  color: var(--foreground);
+  color: #047857;
+  background-color: #D1FAE5;
+  border: 1px solid #A7F3D0;
+  border-radius: 6px;
+  padding: 5px 10px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.15s ease;
 }
 
-.tender-sales-form-section-title.text-primary {
-  color: var(--primary);
+.saas-btn-action-soft:hover {
+  background-color: #A7F3D0;
+  color: #065F46;
+}
+
+.saas-grid {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.saas-grid-cols-3 {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.saas-grid-cols-2 {
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+}
+
+.saas-cost-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.75rem;
+}
+
+.saas-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: 4px;
+  display: block;
+}
+
+.saas-label-emphasis {
+  font-weight: 700;
+  color: #065F46;
+}
+
+.saas-required {
+  color: #EF4444;
+}
+
+.saas-field-error {
+  font-size: 0.75rem;
+  color: #DC2626;
+  margin-top: 3px;
+  display: block;
+}
+
+/* KPI Banner */
+.saas-kpi-banner {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1fr;
+  gap: 1rem;
+  margin-top: 0.5rem;
+  align-items: center;
+}
+
+@media (max-width: 768px) {
+  .saas-kpi-banner {
+    grid-template-columns: 1fr;
+  }
+}
+
+.saas-kpi-block {
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.saas-kpi-invest {
+  background-color: #F1F5F9;
+  border: 1px solid #E2E8F0;
+}
+
+.saas-kpi-profit {
+  background-color: #ECFDF5;
+  border: 1px solid #A7F3D0;
+}
+
+.saas-kpi-input-block {
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  background-color: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
+}
+
+.saas-kpi-label {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: #64748B;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+
+.saas-kpi-value {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #0F172A;
+  font-family: inherit;
+  line-height: 1.2;
+}
+
+.saas-kpi-subtext {
+  font-size: 0.6875rem;
+  color: #94A3B8;
+  margin-top: 3px;
+}
+
+.saas-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #F1F5F9;
 }
 
 .tender-sales-btn-recalc {

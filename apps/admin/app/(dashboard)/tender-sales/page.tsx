@@ -6,21 +6,46 @@ import { getAuthorizedApiClient } from '@/lib/api';
 
 export const dynamic = 'force-dynamic';
 
-export default async function TenderSalesPage() {
+export default async function TenderSalesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
   await requireAdminRole();
   const api = await getAuthorizedApiClient();
+  const sp = await searchParams;
+
+  const pageSize = Number(sp.pageSize) || 15;
+  const cursor = sp.cursor ? Number(sp.cursor) : undefined;
+  const search = typeof sp.search === 'string' ? sp.search : undefined;
+  const fromDate = typeof sp.fromDate === 'string' ? sp.fromDate : undefined;
+  const toDate = typeof sp.toDate === 'string' ? sp.toDate : undefined;
 
   const defaultSummary: TenderSaleSummaryDto = {
     totalCount: 0,
     totalSell: 0,
     totalInvest: 0,
-    totalProfit: 0,
+    totalCommission: 0,
     totalPaid: 0,
+    totalDiscount: 0,
     totalDue: 0,
   };
 
-  const [sales, summary] = await Promise.all([
-    api.tenderSales.getAll(undefined, { cache: 'no-store' }).catch(() => [] as TenderSaleDto[]),
+  const [salesRes, summary] = await Promise.all([
+    api.tenderSales.getAll({
+      search,
+      fromDate,
+      toDate,
+      cursor,
+      pageSize,
+    }, { cache: 'no-store' }).catch(() => ({
+      items: [] as TenderSaleDto[],
+      nextCursor: null,
+      prevCursor: null,
+      hasNextPage: false,
+      hasPreviousPage: false,
+      totalCount: 0
+    })),
     api.tenderSales.getSummary({ cache: 'no-store' }).catch(() => defaultSummary),
   ]);
 
@@ -38,7 +63,7 @@ export default async function TenderSalesPage() {
 
       <Suspense fallback={<div style={{ color: '#94a3b8', padding: '2rem' }}>Loading sales directory...</div>}>
         <TenderSalesClientView
-          initialSales={sales}
+          initialData={salesRes}
           initialSummary={summary}
         />
       </Suspense>

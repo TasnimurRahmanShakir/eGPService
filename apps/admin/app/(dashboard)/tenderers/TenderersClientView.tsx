@@ -1,18 +1,102 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useTransition, useEffect, useRef } from 'react';
+import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { Plus, KeyRound, ShieldCheck, Eye, EyeOff, Pencil, Copy, Check } from 'lucide-react';
 import { Button, Badge, DataTable, type Column } from '@egp/ui';
-import type { TendererDto } from '@egp/api-client';
+import type { TendererDto, CursorPagedResult } from '@egp/api-client';
 import { CreateTendererModal, EditTendererModal } from '@/components/tenderers/TendererModals';
+import { fetchTenderersAction } from '@/app/actions/tendererActions';
+import { CursorPagination } from '@/components/common/CursorPagination';
 import { formatLocalDate } from '@/lib/date-utils';
 
-export function TenderersClientView({ initialTenderers }: { initialTenderers: TendererDto[] }) {
-  const [search, setSearch] = useState('');
+export function TenderersClientView({ initialData }: { initialData: CursorPagedResult<TendererDto> }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  // Read URL params on initial load
+  const initialSearch = searchParams.get('search') || '';
+  const initialPageSize = Number(searchParams.get('pageSize')) || 15;
+  const initialCursor = searchParams.get('cursor') ? Number(searchParams.get('cursor')) : undefined;
+
+  const [data, setData] = useState<CursorPagedResult<TendererDto>>(initialData);
+  const [search, setSearch] = useState(initialSearch);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
+  const [pageSize, setPageSize] = useState(initialPageSize);
+  const [cursorHistory, setCursorHistory] = useState<(number | undefined)[]>([initialCursor]);
+  const [currentCursorIndex, setCurrentCursorIndex] = useState(0);
+
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingTenderer, setEditingTenderer] = useState<TendererDto | null>(null);
   const [visiblePasswords, setVisiblePasswords] = useState<Record<number, boolean>>({});
   const [copiedId, setCopiedId] = useState<number | null>(null);
+  const [isLoading, startLoading] = useTransition();
+
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 300);
+    return () => clearTimeout(handler);
+  }, [search]);
+
+  // Sync to URL
+  const updateUrlParams = (newParams: Record<string, string | number | undefined>) => {
+    const params = new URLSearchParams(searchParams.toString());
+    Object.entries(newParams).forEach(([k, v]) => {
+      if (v !== undefined && v !== '' && v !== 'ALL' && !(k === 'pageSize' && v === 15)) {
+        params.set(k, String(v));
+      } else {
+        params.delete(k);
+      }
+    });
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  };
+
+  const loadPage = (cursor?: number) => {
+    startLoading(async () => {
+      const res = await fetchTenderersAction({
+        search: debouncedSearch.trim() || undefined,
+        cursor,
+        pageSize,
+      });
+      setData(res);
+      updateUrlParams({
+        search: debouncedSearch.trim() || undefined,
+        pageSize: pageSize !== 15 ? pageSize : undefined,
+        cursor,
+      });
+    });
+  };
+
+  const isFirstRender = useRef(true);
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    setCursorHistory([undefined]);
+    setCurrentCursorIndex(0);
+    loadPage(undefined);
+  }, [debouncedSearch, pageSize]);
+
+  const handleNextPage = () => {
+    if (!data.nextCursor || !data.hasNextPage) return;
+    const nextCursor = data.nextCursor;
+    setCursorHistory((prev) => [...prev.slice(0, currentCursorIndex + 1), nextCursor]);
+    setCurrentCursorIndex((prev) => prev + 1);
+    loadPage(nextCursor);
+  };
+
+  const handlePrevPage = () => {
+    if (currentCursorIndex <= 0) return;
+    const prevIndex = currentCursorIndex - 1;
+    setCurrentCursorIndex(prevIndex);
+    const prevCursor = cursorHistory[prevIndex];
+    loadPage(prevCursor);
+  };
+
+  const tenderers = data.items;
 
   const togglePasswordVisibility = (id: number) => {
     setVisiblePasswords((prev) => ({
@@ -27,12 +111,6 @@ export function TenderersClientView({ initialTenderers }: { initialTenderers: Te
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 2000);
   };
-
-  const filtered = initialTenderers.filter(
-    (t) =>
-      t.name.toLowerCase().includes(search.toLowerCase()) ||
-      t.username.toLowerCase().includes(search.toLowerCase())
-  );
 
   const columns: Column<TendererDto>[] = [
     {
@@ -180,20 +258,33 @@ export function TenderersClientView({ initialTenderers }: { initialTenderers: Te
 
   return (
     <>
-      <DataTable
-        data={filtered}
-        columns={columns}
-        searchPlaceholder="Search licenses by name or username..."
-        searchValue={search}
-        onSearchChange={setSearch}
-        headerActions={
-          <Button variant="primary" icon={<Plus size={16} />} onClick={() => setIsCreateOpen(true)}>
-            Add License
-          </Button>
-        }
-        emptyTitle="No licenses registered"
-        emptySubtitle="Register license accounts to map to tender matrix records."
-      />
+      <div style={{ opacity: isLoading ? 0.7 : 1, transition: 'opacity 0.2s ease' }}>
+        <DataTable
+          data={tenderers}
+          columns={columns}
+          searchPlaceholder="Search licenses by name or username..."
+          searchValue={search}
+          onSearchChange={setSearch}
+          headerActions={
+            <Button variant="primary" icon={<Plus size={16} />} onClick={() => setIsCreateOpen(true)}>
+              Add License
+            </Button>
+          }
+          emptyTitle="No licenses registered"
+          emptySubtitle="Register license accounts to map to tender matrix records."
+        />
+        <CursorPagination
+          totalCount={data.totalCount}
+          itemCount={tenderers.length}
+          hasNextPage={data.hasNextPage}
+          hasPreviousPage={currentCursorIndex > 0}
+          onNext={handleNextPage}
+          onPrev={handlePrevPage}
+          isLoading={isLoading}
+          pageSize={pageSize}
+          onPageSizeChange={(newSize) => setPageSize(newSize)}
+        />
+      </div>
 
       <CreateTendererModal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} />
       <EditTendererModal

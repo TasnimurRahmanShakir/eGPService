@@ -42,17 +42,25 @@ export async function createCashCollectionAction(formData: unknown): Promise<Act
 
 export async function fetchCashCollectionsAction(params?: {
   clientId?: number;
+  paymentMethod?: string;
   fromDate?: string;
   toDate?: string;
   search?: string;
-  page?: number;
+  cursor?: number;
   pageSize?: number;
 }) {
   try {
     return await apiClient.cashCollections.getAll(params, { cache: 'no-store' });
   } catch (error) {
     console.error('Failed to fetch cash collections:', error);
-    return [];
+    return {
+      items: [],
+      nextCursor: null,
+      prevCursor: null,
+      hasNextPage: false,
+      hasPreviousPage: false,
+      totalCount: 0
+    };
   }
 }
 

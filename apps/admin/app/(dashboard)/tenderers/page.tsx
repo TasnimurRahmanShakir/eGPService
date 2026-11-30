@@ -1,5 +1,5 @@
 import React, { Suspense } from 'react';
-import type { TendererDto } from '@egp/api-client';
+import type { TendererDto, CursorPagedResult } from '@egp/api-client';
 import { TenderersClientView } from './TenderersClientView';
 import { getAuthorizedApiClient } from '@/lib/api';
 
@@ -7,9 +7,16 @@ export const dynamic = 'force-dynamic';
 
 export default async function TenderersPage() {
   const api = await getAuthorizedApiClient();
-  let tenderers: TendererDto[] = [];
+  let initialData: CursorPagedResult<TendererDto> = {
+    items: [],
+    nextCursor: null,
+    prevCursor: null,
+    hasNextPage: false,
+    hasPreviousPage: false,
+    totalCount: 0
+  };
   try {
-    tenderers = await api.tenderers.getAll({ next: { tags: ['tenderers'] } });
+    initialData = await api.tenderers.getAll({ pageSize: 15 }, { next: { tags: ['tenderers'] } });
   } catch (err) {
     console.warn('[TenderersPage] Backend API is currently unreachable. Showing empty tenderers list:', err);
   }
@@ -23,7 +30,7 @@ export default async function TenderersPage() {
       </div>
 
       <Suspense fallback={<div style={{ color: '#94a3b8', padding: '2rem' }}>Loading licenses...</div>}>
-        <TenderersClientView initialTenderers={tenderers} />
+        <TenderersClientView initialData={initialData} />
       </Suspense>
     </div>
   );

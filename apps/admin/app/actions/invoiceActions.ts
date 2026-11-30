@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { apiClient } from '@egp/api-client';
-import type { InvoiceDto } from '@egp/api-client';
+import type { InvoiceDto, CursorPagedResult } from '@egp/api-client';
 import { formatErrorMessage } from '@/lib/format-error';
 
 export interface ActionResult<T = unknown> {
@@ -20,14 +20,21 @@ export async function fetchInvoicesAction(params?: {
   search?: string;
   fromDate?: string;
   toDate?: string;
-  page?: number;
+  cursor?: number;
   pageSize?: number;
-}): Promise<InvoiceDto[]> {
+}): Promise<CursorPagedResult<InvoiceDto>> {
   try {
     return await apiClient.invoices.getAll(params, { cache: 'no-store' });
   } catch (error) {
     console.error('Failed to fetch invoices:', error);
-    return [];
+    return {
+      items: [],
+      nextCursor: null,
+      prevCursor: null,
+      hasNextPage: false,
+      hasPreviousPage: false,
+      totalCount: 0
+    };
   }
 }
 

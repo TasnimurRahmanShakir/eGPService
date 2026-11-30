@@ -6,6 +6,26 @@ import { TendererCreateSchema, TendererUpdateSchema } from '@egp/schema';
 import type { ActionResult } from './clientActions';
 import { formatErrorMessage } from '@/lib/format-error';
 
+export async function fetchTenderersAction(params?: {
+  search?: string;
+  cursor?: number;
+  pageSize?: number;
+}) {
+  try {
+    return await apiClient.tenderers.getAll(params, { cache: 'no-store' });
+  } catch (error) {
+    console.error('Failed to fetch licenses:', error);
+    return {
+      items: [],
+      nextCursor: null,
+      prevCursor: null,
+      hasNextPage: false,
+      hasPreviousPage: false,
+      totalCount: 0
+    };
+  }
+}
+
 export async function createTendererAction(formData: unknown): Promise<ActionResult> {
   const result = TendererCreateSchema.safeParse(formData);
   if (!result.success) {

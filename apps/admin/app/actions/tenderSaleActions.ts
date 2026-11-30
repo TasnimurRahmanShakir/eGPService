@@ -6,6 +6,22 @@ import { TenderSaleCreateSchema, TenderSaleUpdateSchema } from '@egp/schema';
 import type { ActionResult } from './clientActions';
 import { formatErrorMessage } from '@/lib/format-error';
 
+export async function fetchTenderSaleByIdAction(id: number): Promise<ActionResult> {
+  try {
+    const sale = await apiClient.tenderSales.getById(id, { cache: 'no-store' });
+    return {
+      success: true,
+      message: 'Tender sale retrieved successfully.',
+      data: sale
+    };
+  } catch (error: any) {
+    return {
+      success: false,
+      message: formatErrorMessage(error, 'Failed to fetch tender sale details')
+    };
+  }
+}
+
 export async function createTenderSaleAction(formData: unknown): Promise<ActionResult> {
   const result = TenderSaleCreateSchema.safeParse(formData);
   if (!result.success) {
@@ -80,18 +96,59 @@ export async function deleteTenderSaleAction(id: number): Promise<ActionResult> 
   }
 }
 
+export async function collectTenderSaleCashAction(data: {
+  tenderSaleId: number;
+  amountCollected: number;
+  discountAmount?: number;
+  paymentMethod: string;
+  collectionDateUtc?: string;
+  trxId?: string;
+  senderPhone?: string;
+  bankName?: string;
+  branchName?: string;
+  bankAccountNo?: string;
+  chequeNo?: string;
+  chequeDate?: string;
+  referenceNo?: string;
+  remarks?: string;
+}): Promise<ActionResult> {
+  try {
+    const res = await apiClient.tenderSales.collectCash(data);
+    revalidatePath('/tender-sales');
+    revalidatePath('/invoices');
+    return {
+      success: true,
+      message: res.message || 'Cash collected successfully.',
+      data: res
+    };
+  } catch (error: any) {
+    return {
+      success: false,
+      message: formatErrorMessage(error, 'Failed to collect cash'),
+      errors: error.problemDetails?.errors
+    };
+  }
+}
+
 export async function fetchTenderSalesAction(params?: {
   search?: string;
   fromDate?: string;
   toDate?: string;
-  page?: number;
+  cursor?: number;
   pageSize?: number;
 }) {
   try {
     return await apiClient.tenderSales.getAll(params, { cache: 'no-store' });
   } catch (error) {
     console.error('Failed to fetch tender sales:', error);
-    return [];
+    return {
+      items: [],
+      nextCursor: null,
+      prevCursor: null,
+      hasNextPage: false,
+      hasPreviousPage: false,
+      totalCount: 0
+    };
   }
 }
 
@@ -104,8 +161,9 @@ export async function fetchTenderSaleSummaryAction() {
       totalCount: 0,
       totalSell: 0,
       totalInvest: 0,
-      totalProfit: 0,
+      totalCommission: 0,
       totalPaid: 0,
+      totalDiscount: 0,
       totalDue: 0
     };
   }

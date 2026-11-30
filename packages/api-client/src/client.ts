@@ -1,5 +1,6 @@
 import {
   ProblemDetails,
+  CursorPagedResult,
   ClientDto,
   ClientDetailDto,
   TenderDto,
@@ -180,7 +181,27 @@ export function createApiClient(customBaseUrl?: string, customHeaders?: Record<s
 
   return {
     clients: {
-      getAll: (options?: RequestOptions) => request<ClientDto[]>('/clients', options),
+      getAll: (
+        paramsOrOptions?: {
+          search?: string;
+          hasDue?: boolean;
+          cursor?: number;
+          pageSize?: number;
+        } | RequestOptions,
+        options?: RequestOptions
+      ) => {
+        let params: Record<string, any> = {};
+        let opt: RequestOptions | undefined = options;
+        if (paramsOrOptions && ('next' in paramsOrOptions || 'headers' in paramsOrOptions || 'cache' in paramsOrOptions)) {
+          opt = paramsOrOptions as RequestOptions;
+        } else if (paramsOrOptions) {
+          params = paramsOrOptions as Record<string, any>;
+        }
+        return request<CursorPagedResult<ClientDto>>('/clients', {
+          ...opt,
+          params: { ...opt?.params, ...params }
+        });
+      },
       getById: (id: number, options?: RequestOptions) => request<ClientDetailDto>(`/clients/${id}`, options),
       create: (data: ClientCreateInput) =>
         request<number>('/clients', {
@@ -201,21 +222,37 @@ export function createApiClient(customBaseUrl?: string, customHeaders?: Record<s
 
     tenders: {
       getAll: (
-        clientId?: number,
+        paramsOrClientId?: number | {
+          clientId?: number;
+          search?: string;
+          closingDate?: string;
+          utcOffsetMinutes?: number;
+          cursor?: number;
+          pageSize?: number;
+        },
         closingDateOrOptions?: string | RequestOptions,
         options?: RequestOptions,
         utcOffsetMinutes?: number
       ) => {
-        let closingDate: string | undefined;
+        let params: Record<string, any> = {};
         let opt: RequestOptions | undefined = options;
-        if (typeof closingDateOrOptions === 'string') {
-          closingDate = closingDateOrOptions;
-        } else if (typeof closingDateOrOptions === 'object') {
-          opt = closingDateOrOptions;
+
+        if (typeof paramsOrClientId === 'object' && paramsOrClientId !== null) {
+          params = { ...paramsOrClientId };
+          if (typeof closingDateOrOptions === 'object') opt = closingDateOrOptions;
+        } else {
+          params.clientId = paramsOrClientId;
+          if (typeof closingDateOrOptions === 'string') {
+            params.closingDate = closingDateOrOptions;
+          } else if (typeof closingDateOrOptions === 'object') {
+            opt = closingDateOrOptions;
+          }
+          if (utcOffsetMinutes !== undefined) params.utcOffsetMinutes = utcOffsetMinutes;
         }
-        return request<TenderDto[]>('/tenders', {
+
+        return request<CursorPagedResult<TenderDto>>('/tenders', {
           ...opt,
-          params: { ...opt?.params, clientId, closingDate, utcOffsetMinutes }
+          params: { ...opt?.params, ...params }
         });
       },
       getClosingIndex: (days: number = 30, utcOffsetMinutes?: number, options?: RequestOptions) =>
@@ -281,7 +318,26 @@ export function createApiClient(customBaseUrl?: string, customHeaders?: Record<s
     },
 
     tenderers: {
-      getAll: (options?: RequestOptions) => request<TendererDto[]>('/tenderers', options),
+      getAll: (
+        paramsOrOptions?: {
+          search?: string;
+          cursor?: number;
+          pageSize?: number;
+        } | RequestOptions,
+        options?: RequestOptions
+      ) => {
+        let params: Record<string, any> = {};
+        let opt: RequestOptions | undefined = options;
+        if (paramsOrOptions && ('next' in paramsOrOptions || 'headers' in paramsOrOptions || 'cache' in paramsOrOptions)) {
+          opt = paramsOrOptions as RequestOptions;
+        } else if (paramsOrOptions) {
+          params = paramsOrOptions as Record<string, any>;
+        }
+        return request<CursorPagedResult<TendererDto>>('/tenderers', {
+          ...opt,
+          params: { ...opt?.params, ...params }
+        });
+      },
       create: (data: TendererCreateInput) =>
         request<number>('/tenderers', {
           method: 'POST',
@@ -298,15 +354,16 @@ export function createApiClient(customBaseUrl?: string, customHeaders?: Record<s
       getAll: (
         params?: {
           clientId?: number;
+          paymentMethod?: string;
           fromDate?: string;
           toDate?: string;
           search?: string;
-          page?: number;
+          cursor?: number;
           pageSize?: number;
         },
         options?: RequestOptions
       ) =>
-        request<CashCollectionDto[]>('/cashcollections', {
+        request<CursorPagedResult<CashCollectionDto>>('/cashcollections', {
           ...options,
           params: { ...options?.params, ...params }
         }),
@@ -325,12 +382,12 @@ export function createApiClient(customBaseUrl?: string, customHeaders?: Record<s
           search?: string;
           fromDate?: string;
           toDate?: string;
-          page?: number;
+          cursor?: number;
           pageSize?: number;
         },
         options?: RequestOptions
       ) =>
-        request<TenderSaleDto[]>('/tendersales', {
+        request<CursorPagedResult<TenderSaleDto>>('/tendersales', {
           ...options,
           params: { ...options?.params, ...params }
         }),
@@ -351,6 +408,11 @@ export function createApiClient(customBaseUrl?: string, customHeaders?: Record<s
       delete: (id: number) =>
         request<void>('/tendersales/' + id, {
           method: 'DELETE'
+        }),
+      collectCash: (data: any) =>
+        request<{ voucherNo: string; message: string }>('/tendersales/collect-cash', {
+          method: 'POST',
+          body: JSON.stringify(data)
         })
     },
 
@@ -372,12 +434,12 @@ export function createApiClient(customBaseUrl?: string, customHeaders?: Record<s
           search?: string;
           fromDate?: string;
           toDate?: string;
-          page?: number;
+          cursor?: number;
           pageSize?: number;
         },
         options?: RequestOptions
       ) =>
-        request<InvoiceDto[]>('/invoices', {
+        request<CursorPagedResult<InvoiceDto>>('/invoices', {
           ...options,
           params: { ...options?.params, ...params }
         }),

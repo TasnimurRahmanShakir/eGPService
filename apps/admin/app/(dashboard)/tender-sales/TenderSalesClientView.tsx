@@ -1,71 +1,149 @@
 'use client';
 
-import React, { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
-import {
-  Plus,
-  Search,
-  FileSpreadsheet,
-  Edit2,
-  Trash2,
-  X,
-  Download,
-  AlertTriangle,
-} from 'lucide-react';
+import React, { useState, useTransition, useEffect, useRef } from 'react';
+import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { Button, Input } from '@egp/ui';
-import type { TenderSaleDto, TenderSaleSummaryDto } from '@egp/api-client';
+import type { TenderSaleDto, TenderSaleSummaryDto, CursorPagedResult } from '@egp/api-client';
 import { TenderSaleModal } from '@/components/tender-sales/TenderSaleModal';
+import { CollectCashModal } from '@/components/tender-sales/CollectCashModal';
 import {
   fetchTenderSalesAction,
   fetchTenderSaleSummaryAction,
   deleteTenderSaleAction,
 } from '@/app/actions/tenderSaleActions';
+import { CursorPagination } from '@/components/common/CursorPagination';
 import { formatLocalDate } from '@/lib/date-utils';
 import { toast } from 'sonner';
+import { Briefcase, Package, TrendingUp, AlertCircle } from 'lucide-react';
 
 interface TenderSalesClientViewProps {
-  initialSales: TenderSaleDto[];
+  initialData: CursorPagedResult<TenderSaleDto>;
   initialSummary: TenderSaleSummaryDto;
 }
 
 export function TenderSalesClientView({
-  initialSales,
+  initialData,
   initialSummary,
 }: TenderSalesClientViewProps) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
 
-  const [sales, setSales] = useState<TenderSaleDto[]>(initialSales);
+  const initialSearch = searchParams.get('search') || '';
+  const initialFromDate = searchParams.get('fromDate') || '';
+  const initialToDate = searchParams.get('toDate') || '';
+  const initialPageSize = Number(searchParams.get('pageSize')) || 15;
+  const initialCursor = searchParams.get('cursor') ? Number(searchParams.get('cursor')) : undefined;
+
+  const [data, setData] = useState<CursorPagedResult<TenderSaleDto>>(initialData);
   const [summary, setSummary] = useState<TenderSaleSummaryDto>(initialSummary);
 
-  const [search, setSearch] = useState('');
-  const [fromDate, setFromDate] = useState('');
-  const [toDate, setToDate] = useState('');
+  const [search, setSearch] = useState(initialSearch);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
+  const [fromDate, setFromDate] = useState(initialFromDate);
+  const [toDate, setToDate] = useState(initialToDate);
+  const [pageSize, setPageSize] = useState(initialPageSize);
+  const [cursorHistory, setCursorHistory] = useState<(number | undefined)[]>([initialCursor]);
+  const [currentCursorIndex, setCurrentCursorIndex] = useState(0);
 
   // Modals state
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingSale, setEditingSale] = useState<TenderSaleDto | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [collectingSale, setCollectingSale] = useState<TenderSaleDto | null>(null);
+  const [isLoading, startLoading] = useTransition();
+
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 300);
+    return () => clearTimeout(handler);
+  }, [search]);
+
+  const updateUrlParams = (newParams: Record<string, string | number | undefined>) => {
+    const params = new URLSearchParams(searchParams.toString());
+    Object.entries(newParams).forEach(([k, v]) => {
+      if (v !== undefined && v !== '' && !(k === 'pageSize' && v === 15)) {
+        params.set(k, String(v));
+      } else {
+        params.delete(k);
+      }
+    });
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  };
+
+  const loadPage = (cursor?: number) => {
+    startLoading(async () => {
+      const fromUtc = fromDate ? new Date(`${fromDate}T00:00:00`).toISOString() : undefined;
+      const toUtc = toDate ? new Date(`${toDate}T23:59:59.999`).toISOString() : undefined;
+
+      const res = await fetchTenderSalesAction({
+        search: debouncedSearch.trim() || undefined,
+        fromDate: fromUtc,
+        toDate: toUtc,
+        cursor,
+        pageSize,
+      });
+      setData(res);
+      updateUrlParams({
+        search: debouncedSearch.trim() || undefined,
+        fromDate: fromDate || undefined,
+        toDate: toDate || undefined,
+        pageSize: pageSize !== 15 ? pageSize : undefined,
+        cursor,
+      });
+    });
+  };
+
+  const isFirstRender = useRef(true);
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    setCursorHistory([undefined]);
+    setCurrentCursorIndex(0);
+    loadPage(undefined);
+  }, [debouncedSearch, fromDate, toDate, pageSize]);
+
+  const handleNextPage = () => {
+    if (!data.nextCursor || !data.hasNextPage) return;
+    const nextCursor = data.nextCursor;
+    setCursorHistory((prev) => [...prev.slice(0, currentCursorIndex + 1), nextCursor]);
+    setCurrentCursorIndex((prev) => prev + 1);
+    loadPage(nextCursor);
+  };
+
+  const handlePrevPage = () => {
+    if (currentCursorIndex <= 0) return;
+    const prevIndex = currentCursorIndex - 1;
+    setCurrentCursorIndex(prevIndex);
+    const prevCursor = cursorHistory[prevIndex];
+    loadPage(prevCursor);
+  };
 
   const refreshData = async () => {
-    startTransition(async () => {
-      // If user inputs local filter dates, convert to UTC ISO
+    startLoading(async () => {
       const fromUtc = fromDate ? new Date(`${fromDate}T00:00:00`).toISOString() : undefined;
       const toUtc = toDate ? new Date(`${toDate}T23:59:59.999`).toISOString() : undefined;
 
       const [newSales, newSummary] = await Promise.all([
         fetchTenderSalesAction({
-          search: search.trim() || undefined,
+          search: debouncedSearch.trim() || undefined,
           fromDate: fromUtc,
           toDate: toUtc,
+          cursor: cursorHistory[currentCursorIndex],
+          pageSize,
         }),
         fetchTenderSaleSummaryAction(),
       ]);
-      setSales(newSales);
+      setData(newSales);
       setSummary(newSummary);
       router.refresh();
     });
   };
+
+  const sales = data.items;
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,19 +154,19 @@ export function TenderSalesClientView({
     setSearch('');
     setFromDate('');
     setToDate('');
-    startTransition(async () => {
+    startLoading(async () => {
       const [newSales, newSummary] = await Promise.all([
-        fetchTenderSalesAction(),
+        fetchTenderSalesAction({ pageSize }),
         fetchTenderSaleSummaryAction(),
       ]);
-      setSales(newSales);
+      setData(newSales);
       setSummary(newSummary);
     });
   };
 
   const handleDeleteConfirm = async () => {
     if (!deletingId) return;
-    startTransition(async () => {
+    startLoading(async () => {
       const res = await deleteTenderSaleAction(deletingId);
       if (res.success) {
         toast.success(res.message);
@@ -100,44 +178,48 @@ export function TenderSalesClientView({
     });
   };
 
-  const formatTk = (val: number | null | undefined) => {
-    if (val === null || val === undefined || isNaN(val)) return '0';
-    return Number(val).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  const formatTk = (amount?: number | null) => {
+    if (amount === undefined || amount === null) return '0.00';
+    return Number(amount).toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
   };
 
   const exportToCsv = () => {
-    if (sales.length === 0) {
-      toast.warning('No data available to export');
+    if (!sales.length) {
+      toast.info('No data available to export.');
       return;
     }
 
     const headers = [
-      'SL',
-      'DATE',
+      'ID',
+      'Date',
       'Organization',
       'Tender ID',
-      'LICENSE',
-      'DOCUMENT FEE',
+      'License',
+      'Document Fee',
       'Payment By',
       'TS',
-      'MERGIN',
-      'COMMSSION',
+      'Margin',
+      'PO Commission',
       'CS',
       'PG',
-      'TENDER WINNER',
+      'Tender Winner',
       'NOA',
-      'SELL (Tk)',
+      'Sell (Tk)',
       'Total Invest',
-      'Profit',
+      'Commission',
       'Paid',
+      'Discount',
       'Due',
-      'SOLD CLIENT',
+      'Sold Client',
       'Remarks',
     ];
 
-    const rows = sales.map((s, idx) => [
-      idx + 1,
-      formatLocalDate(s.date),
+    const rows = sales.map((s) => [
+      s.id,
+      s.date ? formatLocalDate(s.date) : '',
       `"${(s.organization || '').replace(/"/g, '""')}"`,
       `"${(s.tenderId || '').replace(/"/g, '""')}"`,
       `"${(s.license || '').replace(/"/g, '""')}"`,
@@ -145,26 +227,29 @@ export function TenderSalesClientView({
       `"${(s.paymentBy || '').replace(/"/g, '""')}"`,
       s.ts,
       s.margin,
-      s.commission,
+      s.poCommission,
       s.cs,
       s.pg,
       `"${(s.tenderWinner || '').replace(/"/g, '""')}"`,
       `"${(s.noa || '').replace(/"/g, '""')}"`,
       s.sell,
       s.totalInvest,
-      s.profit,
+      s.commission,
       s.paid,
+      s.totalDiscount,
       s.due,
       `"${(s.soldClient || '').replace(/"/g, '""')}"`,
       `"${(s.remarks || '').replace(/"/g, '""')}"`,
     ]);
 
-    const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
+    const csvContent =
+      'data:text/csv;charset=utf-8,' +
+      [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
+
+    const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `Tender_Sales_${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `Tender_Sales_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -172,47 +257,69 @@ export function TenderSalesClientView({
 
   return (
     <div className="tender-sales-wrapper">
-      {/* KPI Summary Cards */}
-      <div className="tender-sales-kpi-grid">
-        <div className="tender-sales-kpi-card">
-          <span className="tender-sales-kpi-title">Total Deals</span>
-          <div className="tender-sales-kpi-value text-default">
-            {summary.totalCount}
+      {/* 4 High-Value Business KPI Cards */}
+      <div className="tender-sales-kpi-grid-4">
+        {/* 1. Total Revenue / Sell */}
+        <div className="tender-sales-biz-kpi-card">
+          <div className="biz-kpi-header">
+            <span className="biz-kpi-icon-badge bg-blue">
+              <Briefcase size={18} />
+            </span>
+            <span className="biz-kpi-title">TOTAL REVENUE (বিক্রি)</span>
           </div>
-        </div>
-
-        <div className="tender-sales-kpi-card">
-          <span className="tender-sales-kpi-title">Total Sell</span>
-          <div className="tender-sales-kpi-value text-teal">
+          <div className="biz-kpi-value text-blue">
             ৳ {formatTk(summary.totalSell)}
           </div>
+          <div className="biz-kpi-subtext">
+            <span><strong>{summary.totalCount}</strong> টি ডিল সম্পাদিত</span>
+          </div>
         </div>
 
-        <div className="tender-sales-kpi-card">
-          <span className="tender-sales-kpi-title">Total Invest</span>
-          <div className="tender-sales-kpi-value text-indigo">
+        {/* 2. Total Investment */}
+        <div className="tender-sales-biz-kpi-card">
+          <div className="biz-kpi-header">
+            <span className="biz-kpi-icon-badge bg-indigo">
+              <Package size={18} />
+            </span>
+            <span className="biz-kpi-title">TOTAL INVESTMENT (বিনিয়োগ)</span>
+          </div>
+          <div className="biz-kpi-value text-indigo">
             ৳ {formatTk(summary.totalInvest)}
           </div>
-        </div>
-
-        <div className="tender-sales-kpi-card">
-          <span className="tender-sales-kpi-title">Total Profit</span>
-          <div className={`tender-sales-kpi-value ${summary.totalProfit >= 0 ? 'text-green' : 'text-red'}`}>
-            ৳ {formatTk(summary.totalProfit)}
+          <div className="biz-kpi-subtext">
+            <span>Doc + PO + CS + PG</span>
           </div>
         </div>
 
-        <div className="tender-sales-kpi-card">
-          <span className="tender-sales-kpi-title">Total Paid</span>
-          <div className="tender-sales-kpi-value text-sky">
-            ৳ {formatTk(summary.totalPaid)}
+        {/* 3. Net Commission / Profit */}
+        <div className="tender-sales-biz-kpi-card">
+          <div className="biz-kpi-header">
+            <span className="biz-kpi-icon-badge bg-emerald">
+              <TrendingUp size={18} />
+            </span>
+            <span className="biz-kpi-title">NET PROFIT / COMMISSION</span>
+          </div>
+          <div className={`biz-kpi-value ${summary.totalCommission >= 0 ? 'text-emerald' : 'text-red'}`}>
+            ৳ {formatTk(summary.totalCommission)}
+          </div>
+          <div className="biz-kpi-subtext">
+            <span>বিক্রি − মোট বিনিয়োগ</span>
           </div>
         </div>
 
-        <div className="tender-sales-kpi-card">
-          <span className="tender-sales-kpi-title">Total Due</span>
-          <div className="tender-sales-kpi-value text-red">
+        {/* 4. Outstanding Due */}
+        <div className="tender-sales-biz-kpi-card">
+          <div className="biz-kpi-header">
+            <span className={`biz-kpi-icon-badge ${summary.totalDue > 0 ? 'bg-red' : 'bg-emerald'}`}>
+              <AlertCircle size={18} />
+            </span>
+            <span className="biz-kpi-title">OUTSTANDING DUE (বকেয়া)</span>
+          </div>
+          <div className={`biz-kpi-value ${summary.totalDue > 0 ? 'text-red' : 'text-default'}`}>
             ৳ {formatTk(summary.totalDue)}
+          </div>
+          <div className="biz-kpi-subtext">
+            <span>আদায়: <strong>৳ {formatTk(summary.totalPaid)}</strong> {summary.totalSell > 0 ? `(${Math.min(100, Math.round((summary.totalPaid / summary.totalSell) * 100))}%)` : ''}</span>
           </div>
         </div>
       </div>
@@ -221,7 +328,6 @@ export function TenderSalesClientView({
       <div className="tender-sales-filter-card">
         <form onSubmit={handleSearchSubmit} className="tender-sales-filter-form">
           <div className="tender-sales-search-wrapper">
-            <Search size={16} className="tender-sales-search-icon" />
             <Input
               className="tender-sales-search-input"
               placeholder="Search Tender ID, NOA, Client, Remarks, Org..."
@@ -248,22 +354,24 @@ export function TenderSalesClientView({
             />
           </div>
 
-          <Button type="submit" variant="secondary" isLoading={isPending}>
+          <Button type="submit" variant="primary" disabled={isLoading}>
             Filter
           </Button>
 
           {(search || fromDate || toDate) && (
-            <button
+            <Button
               type="button"
+              variant="secondary"
               onClick={handleClearFilters}
-              className="tender-sales-btn-clear"
+              disabled={isLoading}
+              title="Reset Search and Date Filters"
             >
-              <X size={14} /> Clear
-            </button>
+              Reset
+            </Button>
           )}
         </form>
 
-        <div className="tender-sales-action-group">
+        <div className="tender-sales-btn-group">
           <Button
             type="button"
             variant="secondary"
@@ -271,7 +379,6 @@ export function TenderSalesClientView({
             disabled={sales.length === 0}
             title="Export all rows to CSV"
           >
-            <Download size={15} style={{ marginRight: '6px' }} />
             Export CSV
           </Button>
 
@@ -283,8 +390,7 @@ export function TenderSalesClientView({
               setIsModalOpen(true);
             }}
           >
-            <Plus size={16} style={{ marginRight: '6px' }} />
-            New Tender Sale
+            + New Tender Sale
           </Button>
         </div>
       </div>
@@ -295,24 +401,26 @@ export function TenderSalesClientView({
           <table className="tender-sales-sheet-table">
             <thead>
               <tr>
-                <th className="tender-sales-cell-center">SL</th>
+                <th className="tender-sales-cell-center">ID</th>
                 <th>DATE</th>
                 <th>Organization</th>
                 <th className="col-primary">Tender ID</th>
                 <th>LICENSE</th>
-                <th className="tender-sales-cell-num">DOCUMENT FEE</th>
+                {/* 4 Investment columns grouped together */}
+                <th className="tender-sales-cell-num" style={{ background: 'rgba(99, 102, 241, 0.08)' }}>DOC FEE</th>
+                <th className="tender-sales-cell-num" style={{ background: 'rgba(99, 102, 241, 0.08)' }}>PO COMM</th>
+                <th className="tender-sales-cell-num" style={{ background: 'rgba(99, 102, 241, 0.08)' }}>CS</th>
+                <th className="tender-sales-cell-num" style={{ background: 'rgba(99, 102, 241, 0.08)' }}>PG</th>
                 <th>Payment By</th>
                 <th className="tender-sales-cell-num">TS</th>
-                <th className="tender-sales-cell-num">MERGIN</th>
-                <th className="tender-sales-cell-num">COMMSSION</th>
-                <th className="tender-sales-cell-num">CS</th>
-                <th className="tender-sales-cell-num">PG</th>
+                <th className="tender-sales-cell-num">MARGIN</th>
                 <th>TENDER WINNER</th>
                 <th className="col-primary">NOA</th>
                 <th className="col-sell tender-sales-cell-num">SELL (Tk)</th>
                 <th className="col-invest tender-sales-cell-num">Total Invest</th>
-                <th className="col-profit tender-sales-cell-num">Profit</th>
+                <th className="col-profit tender-sales-cell-num">Commission</th>
                 <th className="col-paid tender-sales-cell-num">Paid</th>
+                <th className="tender-sales-cell-num" style={{ color: '#f59e0b' }}>Discount</th>
                 <th className="col-due tender-sales-cell-num">Due</th>
                 <th>SOLD CLIENT</th>
                 <th>Remarks</th>
@@ -322,19 +430,18 @@ export function TenderSalesClientView({
             <tbody>
               {sales.length === 0 ? (
                 <tr>
-                  <td colSpan={22} style={{ padding: '3rem', textAlign: 'center', color: 'var(--muted-foreground)' }}>
+                  <td colSpan={23} style={{ padding: '3rem', textAlign: 'center', color: 'var(--muted-foreground)' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
-                      <FileSpreadsheet size={36} strokeWidth={1.5} />
                       <span style={{ fontSize: '0.95rem', fontWeight: 500 }}>No tender sale records found</span>
-                      <span style={{ fontSize: '0.8rem' }}>Click &quot;New Tender Sale&quot; above to create the first record</span>
+                      <span style={{ fontSize: '0.8rem' }}>Click &quot;+ New Tender Sale&quot; above to create the first record</span>
                     </div>
                   </td>
                 </tr>
               ) : (
-                sales.map((item, idx) => (
+                sales.map((item) => (
                   <tr key={item.id}>
-                    <td className="tender-sales-cell-center tender-sales-cell-bold" style={{ color: 'var(--muted-foreground)' }}>
-                      {idx + 1}
+                    <td className="tender-sales-cell-center tender-sales-cell-bold" style={{ color: 'var(--primary)' }}>
+                      #{item.id}
                     </td>
                     <td>{formatLocalDate(item.date)}</td>
                     <td className="tender-sales-cell-bold">{item.organization || '-'}</td>
@@ -344,13 +451,22 @@ export function TenderSalesClientView({
                     <td className="tender-sales-cell-truncate" title={item.license}>
                       {item.license || '-'}
                     </td>
-                    <td className="tender-sales-cell-num">{formatTk(item.documentFee)}</td>
+                    {/* 4 Investment columns */}
+                    <td className="tender-sales-cell-num" style={{ background: 'rgba(99, 102, 241, 0.04)' }}>
+                      {formatTk(item.documentFee)}
+                    </td>
+                    <td className="tender-sales-cell-num" style={{ background: 'rgba(99, 102, 241, 0.04)' }}>
+                      {formatTk(item.poCommission)}
+                    </td>
+                    <td className="tender-sales-cell-num" style={{ background: 'rgba(99, 102, 241, 0.04)' }}>
+                      {formatTk(item.cs)}
+                    </td>
+                    <td className="tender-sales-cell-num" style={{ background: 'rgba(99, 102, 241, 0.04)' }}>
+                      {formatTk(item.pg)}
+                    </td>
                     <td>{item.paymentBy || '-'}</td>
                     <td className="tender-sales-cell-num">{formatTk(item.ts)}</td>
                     <td className="tender-sales-cell-num">{formatTk(item.margin)}</td>
-                    <td className="tender-sales-cell-num">{formatTk(item.commission)}</td>
-                    <td className="tender-sales-cell-num">{formatTk(item.cs)}</td>
-                    <td className="tender-sales-cell-num">{formatTk(item.pg)}</td>
                     <td>{item.tenderWinner || '-'}</td>
                     <td className="tender-sales-cell-bold" style={{ color: 'var(--primary)' }}>
                       {item.noa || '-'}
@@ -361,11 +477,14 @@ export function TenderSalesClientView({
                     <td className="tender-sales-cell-num tender-sales-cell-invest">
                       {formatTk(item.totalInvest)}
                     </td>
-                    <td className={`tender-sales-cell-num ${item.profit >= 0 ? 'tender-sales-cell-profit-pos' : 'tender-sales-cell-profit-neg'}`}>
-                      {formatTk(item.profit)}
+                    <td className={`tender-sales-cell-num ${item.commission >= 0 ? 'tender-sales-cell-profit-pos' : 'tender-sales-cell-profit-neg'}`}>
+                      {formatTk(item.commission)}
                     </td>
                     <td className="tender-sales-cell-num tender-sales-cell-paid">
                       {formatTk(item.paid)}
+                    </td>
+                    <td className="tender-sales-cell-num" style={{ color: '#f59e0b', fontWeight: 600 }}>
+                      {formatTk(item.totalDiscount)}
                     </td>
                     <td className={`tender-sales-cell-num ${item.due > 0 ? 'tender-sales-cell-due-pos' : 'tender-sales-cell-due-zero'}`}>
                       {formatTk(item.due)}
@@ -376,6 +495,18 @@ export function TenderSalesClientView({
                     </td>
                     <td className="tender-sales-cell-center">
                       <div className="tender-sales-actions-wrapper">
+                        {item.due > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setCollectingSale(item)}
+                            className="tender-sales-btn-action"
+                            style={{ color: '#10b981', background: 'rgba(16, 185, 129, 0.1)', borderColor: '#10b981', fontWeight: 'bold' }}
+                            title="Collect Cash"
+                          >
+                            ৳
+                          </button>
+                        )}
+
                         <button
                           type="button"
                           onClick={() => {
@@ -385,17 +516,37 @@ export function TenderSalesClientView({
                           className="tender-sales-btn-action"
                           title="Edit Tender Sale"
                         >
-                          <Edit2 size={13} />
+                          ✎
                         </button>
 
-                        <button
-                          type="button"
-                          onClick={() => setDeletingId(item.id)}
-                          className="tender-sales-btn-action action-danger"
-                          title="Delete Tender Sale"
-                        >
-                          <Trash2 size={13} />
-                        </button>
+                        {item.paid > 0 ? (
+                          <button
+                            type="button"
+                            className="tender-sales-btn-action"
+                            style={{ opacity: 0.4, cursor: 'not-allowed' }}
+                            title={`Cannot delete: ৳ ${formatTk(item.paid)} has already been paid`}
+                            disabled
+                          >
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M3 6h18" />
+                              <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                              <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                            </svg>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setDeletingId(item.id)}
+                            className="tender-sales-btn-action action-danger"
+                            title="Delete Tender Sale"
+                          >
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M3 6h18" />
+                              <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                              <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                            </svg>
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -404,6 +555,17 @@ export function TenderSalesClientView({
             </tbody>
           </table>
         </div>
+        <CursorPagination
+          totalCount={summary.totalCount}
+          itemCount={sales.length}
+          hasNextPage={data.hasNextPage}
+          hasPreviousPage={currentCursorIndex > 0}
+          onNext={handleNextPage}
+          onPrev={handlePrevPage}
+          isLoading={isLoading}
+          pageSize={pageSize}
+          onPageSizeChange={(newSize) => setPageSize(newSize)}
+        />
       </div>
 
       {/* Tender Sale Form Modal */}
@@ -417,22 +579,29 @@ export function TenderSalesClientView({
         onSuccess={refreshData}
       />
 
+      {/* Collect Cash Modal */}
+      <CollectCashModal
+        isOpen={Boolean(collectingSale)}
+        onClose={() => setCollectingSale(null)}
+        sale={collectingSale}
+        onSuccess={refreshData}
+      />
+
       {/* Delete Confirmation Dialog */}
       {deletingId && (
         <div className="tender-sales-dialog-backdrop">
           <div className="tender-sales-dialog-box">
             <div className="tender-sales-dialog-header">
-              <AlertTriangle size={24} />
               <h3 className="tender-sales-dialog-title">Delete Tender Sale</h3>
             </div>
             <p className="tender-sales-dialog-text">
               Are you sure you want to delete this tender sale record? This action cannot be undone.
             </p>
             <div className="tender-sales-dialog-actions">
-              <Button type="button" variant="secondary" onClick={() => setDeletingId(null)} disabled={isPending}>
+              <Button type="button" variant="secondary" onClick={() => setDeletingId(null)} disabled={isLoading}>
                 Cancel
               </Button>
-              <Button type="button" variant="danger" onClick={handleDeleteConfirm} isLoading={isPending}>
+              <Button type="button" variant="danger" onClick={handleDeleteConfirm} isLoading={isLoading}>
                 Yes, Delete
               </Button>
             </div>

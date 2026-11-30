@@ -421,6 +421,7 @@ export function TendersClientView({
         {/* Modals */}
         <CreateTenderModal
           isOpen={isCreateOpen}
+          defaultDate={selectedDate}
           onClose={() => {
             setIsCreateOpen(false);
             refreshData();

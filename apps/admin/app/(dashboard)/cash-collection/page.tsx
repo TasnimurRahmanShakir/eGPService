@@ -6,9 +6,19 @@ import { getAuthorizedApiClient } from '@/lib/api';
 
 export const dynamic = 'force-dynamic';
 
-export default async function CashCollectionPage() {
+export default async function CashCollectionPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
   await requireAdminRole();
   const api = await getAuthorizedApiClient();
+  const sp = await searchParams;
+
+  const pageSize = Number(sp.pageSize) || 15;
+  const cursor = sp.cursor ? Number(sp.cursor) : undefined;
+  const search = typeof sp.search === 'string' ? sp.search : undefined;
+  const paymentMethod = typeof sp.method === 'string' ? sp.method : undefined;
 
   const defaultSummary: CashCollectionSummaryDto = {
     totalCollectedToday: 0,
@@ -18,9 +28,21 @@ export default async function CashCollectionPage() {
     totalVouchersCount: 0,
   };
 
-  const [clients, collections, summary] = await Promise.all([
-    api.clients.getAll({ next: { tags: ['clients'] } }).catch(() => [] as ClientDto[]),
-    api.cashCollections.getAll(undefined, { cache: 'no-store' }).catch(() => [] as CashCollectionDto[]),
+  const [clientsRes, collectionsRes, summary] = await Promise.all([
+    api.clients.getAll({ pageSize: 100 }, { next: { tags: ['clients'] } }).catch(() => ({ items: [] as ClientDto[] })),
+    api.cashCollections.getAll({
+      paymentMethod,
+      search,
+      cursor,
+      pageSize,
+    }, { cache: 'no-store' }).catch(() => ({
+      items: [] as CashCollectionDto[],
+      nextCursor: null,
+      prevCursor: null,
+      hasNextPage: false,
+      hasPreviousPage: false,
+      totalCount: 0
+    })),
     api.cashCollections.getSummary({ cache: 'no-store' }).catch(() => defaultSummary),
   ]);
 
@@ -38,8 +60,8 @@ export default async function CashCollectionPage() {
 
       <Suspense fallback={<div style={{ color: '#94a3b8', padding: '2rem' }}>Loading cash collection matrix...</div>}>
         <CashCollectionClientView
-          clients={clients}
-          initialCollections={collections}
+          clients={clientsRes.items || []}
+          initialData={collectionsRes}
           initialSummary={summary}
         />
       </Suspense>
