@@ -530,8 +530,31 @@ export function TenderExcelMatrix({
                     </div>
 
                     {/* CLIENT'S DEDICATED LICENSE MATRIX TABLE */}
-                    <div style={{ width: '100%', overflowX: 'auto' }}>
+                    <div
+                      className="tender-excel-table-scroll"
+                      onMouseDown={(e) => {
+                        const target = e.target as HTMLElement;
+                        if (target.closest('button, input, select, textarea, a, label')) return;
+                        const el = e.currentTarget;
+                        if (el.scrollWidth <= el.clientWidth) return;
+                        const startX = e.pageX - el.offsetLeft;
+                        const startScrollLeft = el.scrollLeft;
+                        const onMouseMove = (moveEvent: MouseEvent) => {
+                          const x = moveEvent.pageX - el.offsetLeft;
+                          el.scrollLeft = startScrollLeft - (x - startX);
+                        };
+                        const onMouseUp = () => {
+                          document.removeEventListener('mousemove', onMouseMove);
+                          document.removeEventListener('mouseup', onMouseUp);
+                          el.style.cursor = 'grab';
+                        };
+                        el.style.cursor = 'grabbing';
+                        document.addEventListener('mousemove', onMouseMove);
+                        document.addEventListener('mouseup', onMouseUp);
+                      }}
+                    >
                       <table
+                        className="tender-excel-table"
                         style={{
                           width: '100%',
                           borderCollapse: 'collapse',

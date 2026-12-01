@@ -221,8 +221,9 @@ export function TenderSalesClientView({
     const headers = [
       'ID',
       'Date',
-      'Organization',
       'Tender ID',
+      'Organization',
+      'Work Name',
       'License',
       'Document Fee',
       'Payment By',
@@ -240,14 +241,16 @@ export function TenderSalesClientView({
       'Discount',
       'Due',
       'Sold Client',
+      'Client Phone',
       'Remarks',
     ];
 
     const rows = sales.map((s) => [
       s.id,
       s.date ? formatLocalDate(s.date) : '',
-      `"${(s.organization || '').replace(/"/g, '""')}"`,
       `"${(s.tenderId || '').replace(/"/g, '""')}"`,
+      `"${(s.organization || '').replace(/"/g, '""')}"`,
+      `"${(s.workName || '').replace(/"/g, '""')}"`,
       `"${(s.license || '').replace(/"/g, '""')}"`,
       s.documentFee,
       `"${(s.paymentBy || '').replace(/"/g, '""')}"`,
@@ -265,6 +268,7 @@ export function TenderSalesClientView({
       s.totalDiscount,
       s.due,
       `"${(s.soldClient || '').replace(/"/g, '""')}"`,
+      `"${(s.soldClientPhone || '').replace(/"/g, '""')}"`,
       `"${(s.remarks || '').replace(/"/g, '""')}"`,
     ]);
 
@@ -433,8 +437,9 @@ export function TenderSalesClientView({
               <tr>
                 <th className="tender-sales-cell-center">ID</th>
                 <th>DATE</th>
-                <th>Organization</th>
                 <th className="col-primary">Tender ID</th>
+                <th>Organization</th>
+                <th>Work Name</th>
                 <th>LICENSE</th>
                 {/* 4 Investment columns grouped together */}
                 <th className="tender-sales-cell-num" style={{ background: 'rgba(99, 102, 241, 0.08)' }}>DOC FEE</th>
@@ -453,6 +458,7 @@ export function TenderSalesClientView({
                 <th className="tender-sales-cell-num" style={{ color: '#f59e0b' }}>Discount</th>
                 <th className="col-due tender-sales-cell-num">Due</th>
                 <th>SOLD CLIENT</th>
+                <th>CLIENT PHONE</th>
                 <th>Remarks</th>
                 <th className="tender-sales-cell-center">Actions</th>
               </tr>
@@ -460,7 +466,7 @@ export function TenderSalesClientView({
             <tbody>
               {sales.length === 0 ? (
                 <tr>
-                  <td colSpan={23} style={{ padding: '3rem', textAlign: 'center', color: 'var(--muted-foreground)' }}>
+                  <td colSpan={25} style={{ padding: '3rem', textAlign: 'center', color: 'var(--muted-foreground)' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
                       <span style={{ fontSize: '0.95rem', fontWeight: 500 }}>No tender sale records found</span>
                       <span style={{ fontSize: '0.8rem' }}>Click &quot;+ New Tender Sale&quot; above to create the first record</span>
@@ -474,9 +480,12 @@ export function TenderSalesClientView({
                       #{item.id}
                     </td>
                     <td>{formatLocalDate(item.date)}</td>
-                    <td className="tender-sales-cell-bold">{item.organization || '-'}</td>
                     <td className="tender-sales-cell-bold" style={{ color: 'var(--primary)' }}>
                       {item.tenderId || '-'}
+                    </td>
+                    <td className="tender-sales-cell-bold">{item.organization || '-'}</td>
+                    <td className="tender-sales-cell-truncate" title={item.workName}>
+                      {item.workName || '-'}
                     </td>
                     <td className="tender-sales-cell-truncate" title={item.license}>
                       {item.license || '-'}
@@ -520,6 +529,7 @@ export function TenderSalesClientView({
                       {formatTk(item.due)}
                     </td>
                     <td className="tender-sales-cell-bold">{item.soldClient || '-'}</td>
+                    <td>{item.soldClientPhone || '-'}</td>
                     <td className="tender-sales-cell-truncate" title={item.remarks}>
                       {item.remarks || '-'}
                     </td>

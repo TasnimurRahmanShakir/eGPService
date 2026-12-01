@@ -218,6 +218,7 @@ export interface TenderSaleDto {
   id: number;
   date?: string | null;
   organization: string;
+  workName: string;
   tenderId: string;
   license: string;
   documentFee: number;
@@ -236,6 +237,7 @@ export interface TenderSaleDto {
   totalDiscount: number;
   due: number;
   soldClient: string;
+  soldClientPhone: string;
   remarks: string;
   createdAtUtc: string;
   createdBy: string;

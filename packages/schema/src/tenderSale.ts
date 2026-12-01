@@ -21,6 +21,7 @@ const numericAllowNegative = z
 export const TenderSaleBaseSchema = z.object({
   date: z.string().optional().nullable(),
   organization: z.string().optional().default(''),
+  workName: z.string().optional().default(''),
   tenderId: z.string().optional().default(''),
   license: z.string().optional().default(''),
   documentFee: numericFallback,
@@ -39,6 +40,7 @@ export const TenderSaleBaseSchema = z.object({
   totalDiscount: numericFallback,
   due: numericFallback,
   soldClient: z.string().optional().default(''),
+  soldClientPhone: z.string().optional().default(''),
   remarks: z.string().optional().default(''),
 });
 

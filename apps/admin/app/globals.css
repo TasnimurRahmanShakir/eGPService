@@ -1618,6 +1618,60 @@ textarea {
   background-color: var(--surface-hover);
 }
 
+/* Global DataTable & Tender Excel Table: Horizontal Scroll, Sticky Header & Sticky Actions */
+.egp-table {
+  white-space: nowrap;
+}
+
+.egp-table th:last-child:not([colspan]),
+.egp-table td:last-child:not([colspan]) {
+  position: sticky;
+  right: 0;
+  z-index: 10;
+  background: var(--surface, #FFFFFF);
+  box-shadow: -3px 0 6px -2px rgba(15, 23, 42, 0.06);
+}
+
+.egp-table thead th:last-child:not([colspan]) {
+  z-index: 20;
+  background: var(--surface-subtle, #F1F5F9);
+}
+
+.egp-table tbody tr:hover td:last-child:not([colspan]) {
+  background: var(--surface-hover, #F8FAFC);
+}
+
+.tender-excel-table-scroll {
+  width: 100%;
+  overflow: auto;
+  max-height: calc(100dvh - 300px);
+  cursor: grab;
+}
+
+.tender-excel-table {
+  white-space: nowrap;
+}
+
+.tender-excel-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+}
+
+.tender-excel-table th:last-child:not([colspan]),
+.tender-excel-table td:last-child:not([colspan]) {
+  position: sticky;
+  right: 0;
+  z-index: 10;
+  background: #FFFFFF;
+  box-shadow: -3px 0 6px -2px rgba(15, 23, 42, 0.06);
+}
+
+.tender-excel-table thead th:last-child:not([colspan]) {
+  z-index: 20;
+  background: #F8FAFC;
+}
+
 .tender-sales-cell-center {
   text-align: center;
 }

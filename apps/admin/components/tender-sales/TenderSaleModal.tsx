@@ -155,6 +155,7 @@ function TenderSaleForm({ saleToEdit, onClose, onSuccess }: TenderSaleFormProps)
     defaultValues: {
       date: getInitialLocalDate(saleToEdit?.date),
       organization: saleToEdit?.organization ?? '',
+      workName: saleToEdit?.workName ?? '',
       tenderId: saleToEdit?.tenderId ?? '',
       license: saleToEdit?.license ?? '',
       documentFee: saleToEdit?.documentFee ?? 0,
@@ -173,6 +174,7 @@ function TenderSaleForm({ saleToEdit, onClose, onSuccess }: TenderSaleFormProps)
       totalDiscount: saleToEdit?.totalDiscount ?? 0,
       due: saleToEdit?.due ?? 0,
       soldClient: saleToEdit?.soldClient ?? '',
+      soldClientPhone: saleToEdit?.soldClientPhone ?? '',
       remarks: saleToEdit?.remarks ?? '',
     },
   });
@@ -260,12 +262,14 @@ function TenderSaleForm({ saleToEdit, onClose, onSuccess }: TenderSaleFormProps)
       ...data,
       date: utcDateIso,
       organization: (data.organization || '').trim(),
+      workName: (data.workName || '').trim(),
       tenderId: (data.tenderId || '').trim(),
       license: (data.license || '').trim(),
       paymentBy: (data.paymentBy || '').trim(),
       tenderWinner: (data.tenderWinner || '').trim(),
       noa: (data.noa || '').trim(),
       soldClient: (data.soldClient || '').trim(),
+      soldClientPhone: (data.soldClientPhone || '').trim(),
       remarks: (data.remarks || '').trim(),
       documentFee: Number(data.documentFee) || 0,
       ts: Number(data.ts) || 0,
@@ -357,6 +361,11 @@ function TenderSaleForm({ saleToEdit, onClose, onSuccess }: TenderSaleFormProps)
             {errors.organization && (
               <span className="saas-field-error">{errors.organization.message}</span>
             )}
+          </div>
+
+          <div>
+            <label className="saas-label">Work Name</label>
+            <Input placeholder="e.g. Construction of RCC Road..." {...register('workName')} />
           </div>
 
           <div>
@@ -560,9 +569,14 @@ function TenderSaleForm({ saleToEdit, onClose, onSuccess }: TenderSaleFormProps)
           </div>
 
           <div>
-            <label className="saas-label">Remarks &amp; References</label>
-            <Input placeholder="e.g. Payment agreed over bank transfer..." {...register('remarks')} />
+            <label className="saas-label">Client Phone Number</label>
+            <Input placeholder="e.g. +880 17XX-XXXXXX" {...register('soldClientPhone')} />
           </div>
+        </div>
+
+        <div style={{ marginTop: '0.75rem' }}>
+          <label className="saas-label">Remarks &amp; References</label>
+          <Input placeholder="e.g. Payment agreed over bank transfer..." {...register('remarks')} />
         </div>
       </div>
 
