@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useRef } from 'react';
 
 export interface Column<T> {
   header: string;
@@ -46,6 +46,33 @@ export function DataTable<T>({
   className = '',
   tableClassName = '',
 }: DataTableProps<T>) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement;
+    if (target.closest('button, a, input, select, textarea, [role="button"]')) return;
+    const el = scrollRef.current;
+    if (!el || el.scrollWidth <= el.clientWidth) return;
+
+    const startX = e.pageX - el.offsetLeft;
+    const startScrollLeft = el.scrollLeft;
+
+    const onMouseMove = (moveEvent: MouseEvent) => {
+      const x = moveEvent.pageX - el.offsetLeft;
+      el.scrollLeft = startScrollLeft - (x - startX);
+    };
+
+    const onMouseUp = () => {
+      document.removeEventListener('mousemove', onMouseMove);
+      document.removeEventListener('mouseup', onMouseUp);
+      if (el) el.style.cursor = 'grab';
+    };
+
+    el.style.cursor = 'grabbing';
+    document.addEventListener('mousemove', onMouseMove);
+    document.addEventListener('mouseup', onMouseUp);
+  };
+
   return (
     <div
       style={{
@@ -108,14 +135,15 @@ export function DataTable<T>({
         </div>
       )}
 
-      {/* Table Body with Performance Optimization (Step 3: content-visibility & contain: paint) */}
+      {/* Table Body with Sticky Header, Always-Visible Scrollbar & Drag-to-Scroll */}
       <div
+        ref={scrollRef}
+        onMouseDown={handleMouseDown}
         style={{
-          overflowX: 'auto',
+          overflow: 'auto',
+          maxHeight: 'calc(100dvh - 290px)',
           width: '100%',
-          contain: 'paint',
-          contentVisibility: 'auto',
-          containIntrinsicSize: '800px 450px',
+          cursor: 'grab',
         }}
         className="data-table-container"
       >
@@ -128,7 +156,15 @@ export function DataTable<T>({
           }}
           className={`egp-table ${tableClassName}`}
         >
-          <thead>
+          <thead
+            style={{
+              position: 'sticky',
+              top: 0,
+              zIndex: 10,
+              backgroundColor: 'var(--surface-subtle, #F1F5F9)',
+              boxShadow: '0 1px 0 var(--border, #E2E8F0)',
+            }}
+          >
             <tr
               style={{
                 backgroundColor: 'var(--surface-subtle, #F1F5F9)',

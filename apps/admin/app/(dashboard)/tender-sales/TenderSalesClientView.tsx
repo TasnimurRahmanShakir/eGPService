@@ -52,6 +52,32 @@ export function TenderSalesClientView({
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [collectingSale, setCollectingSale] = useState<TenderSaleDto | null>(null);
   const [isLoading, startLoading] = useTransition();
+  const tableScrollRef = useRef<HTMLDivElement>(null);
+
+  const handleTableMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement;
+    if (target.closest('button, a, input, select, textarea, [role="button"]')) return;
+    const el = tableScrollRef.current;
+    if (!el || el.scrollWidth <= el.clientWidth) return;
+
+    const startX = e.pageX - el.offsetLeft;
+    const startScrollLeft = el.scrollLeft;
+
+    const onMouseMove = (moveEvent: MouseEvent) => {
+      const x = moveEvent.pageX - el.offsetLeft;
+      el.scrollLeft = startScrollLeft - (x - startX);
+    };
+
+    const onMouseUp = () => {
+      document.removeEventListener('mousemove', onMouseMove);
+      document.removeEventListener('mouseup', onMouseUp);
+      if (el) el.style.cursor = 'grab';
+    };
+
+    el.style.cursor = 'grabbing';
+    document.addEventListener('mousemove', onMouseMove);
+    document.addEventListener('mouseup', onMouseUp);
+  };
 
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -397,7 +423,11 @@ export function TenderSalesClientView({
 
       {/* Spreadsheet-like Table Container */}
       <div className="tender-sales-table-wrapper">
-        <div className="tender-sales-table-scroll">
+        <div
+          ref={tableScrollRef}
+          onMouseDown={handleTableMouseDown}
+          className="tender-sales-table-scroll"
+        >
           <table className="tender-sales-sheet-table">
             <thead>
               <tr>

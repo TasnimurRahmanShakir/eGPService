@@ -1528,8 +1528,9 @@ textarea {
 }
 
 .tender-sales-table-scroll {
-  overflow-x: auto;
-  max-height: calc(100vh - 350px);
+  overflow: auto;
+  max-height: calc(100dvh - 290px);
+  cursor: grab;
 }
 
 .tender-sales-sheet-table {
@@ -1545,7 +1546,21 @@ textarea {
   border-bottom: 2px solid var(--border);
   position: sticky;
   top: 0;
+  z-index: 15;
+}
+
+.tender-sales-sheet-table th:last-child,
+.tender-sales-sheet-table td:last-child {
+  position: sticky;
+  right: 0;
   z-index: 10;
+  background: #FFFFFF;
+  box-shadow: -3px 0 6px -2px rgba(15, 23, 42, 0.06);
+}
+
+.tender-sales-sheet-table thead th:last-child {
+  z-index: 20;
+  background: var(--surface-subtle);
 }
 
 .tender-sales-sheet-table th {
