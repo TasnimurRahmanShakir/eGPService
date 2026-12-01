@@ -1,9 +1,11 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { apiClient } from '@egp/api-client';
+import { apiClient, getBaseUrl } from '@egp/api-client';
 import type { InvoiceDto, CursorPagedResult } from '@egp/api-client';
 import { formatErrorMessage } from '@/lib/format-error';
+import { createSessionToken } from '@/lib/auth-crypto';
+import { getCurrentSession } from '@/lib/auth-guard';
 
 export interface ActionResult<T = unknown> {
   success: boolean;
@@ -61,6 +63,50 @@ export async function syncInvoicesAction(): Promise<ActionResult> {
     return {
       success: false,
       message: formatErrorMessage(error, 'Failed to synchronize invoices')
+    };
+  }
+}
+
+export async function fetchInvoicePdfAction(
+  id: number
+): Promise<ActionResult<{ base64: string; fileName: string }>> {
+  try {
+    const session = await getCurrentSession();
+    const user = session?.user || 'admin';
+    const role = session?.role || 'SuperAdmin';
+    const token = await createSessionToken(user, role);
+
+    const res = await fetch(`${getBaseUrl()}/invoices/${id}/pdf`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'X-User-Role': role,
+        'X-User-Name': user,
+      },
+      cache: 'no-store',
+    });
+
+    if (!res.ok) {
+      return {
+        success: false,
+        message: `Failed to generate PDF (HTTP ${res.status})`
+      };
+    }
+
+    const buffer = Buffer.from(await res.arrayBuffer());
+    const base64 = buffer.toString('base64');
+    const disposition = res.headers.get('content-disposition') || '';
+    const match = disposition.match(/filename="?([^"]+)"?/i);
+    const fileName = match?.[1] || `Invoice-${id}.pdf`;
+
+    return {
+      success: true,
+      message: 'PDF generated successfully.',
+      data: { base64, fileName }
+    };
+  } catch (error: any) {
+    return {
+      success: false,
+      message: formatErrorMessage(error, 'Failed to generate invoice PDF')
     };
   }
 }

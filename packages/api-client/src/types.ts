@@ -312,3 +312,16 @@ export interface InvoiceDto {
   payments?: InvoicePaymentDto[];
 }
 
+export interface PaymentAccountDto {
+  id: number;
+  accountType: 'Bank' | 'MFS';
+  providerName: string;
+  accountName: string;
+  accountNumber: string;
+  branchName?: string | null;
+  routingNumber?: string | null;
+  accountCategory?: string | null;
+  displayOrder: number;
+  isActive: boolean;
+}
+

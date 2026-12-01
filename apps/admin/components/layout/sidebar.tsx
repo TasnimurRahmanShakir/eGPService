@@ -18,6 +18,7 @@ import {
   WalletCards,
   TrendingUp,
   Receipt,
+  Landmark,
 } from 'lucide-react';
 import { setSidebarCookie } from '../../app/actions/sidebarActions';
 import { logoutAction } from '../../app/actions/authActions';
@@ -31,6 +32,7 @@ const NAV_ITEMS = [
   { label: 'Tender Sales', href: '/tender-sales', icon: TrendingUp },
   { label: 'Tenders (Excel)', href: '/tenders', icon: FileSpreadsheet },
   { label: 'e-GP Licenses', href: '/tenderers', icon: KeyRound },
+  { label: 'Bank & MFS', href: '/payment-accounts', icon: Landmark },
   { label: 'Audit Trail', href: '/audit-logs', icon: History },
 ];
 

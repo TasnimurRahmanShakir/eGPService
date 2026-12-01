@@ -8,6 +8,7 @@ import {
   Filter,
   RefreshCw,
   Printer,
+  Download,
   Receipt,
   Building2,
   DollarSign,
@@ -18,8 +19,7 @@ import {
 import { Button, Badge, DataTable, MoneyDisplay, type Column } from '@egp/ui';
 import { type InvoiceDto, type ClientDto, type CursorPagedResult, InvoiceStatus, InvoiceType } from '@egp/api-client';
 import { formatFriendlyDate } from '@/lib/date-utils';
-import { syncInvoicesAction, fetchInvoicesAction } from '@/app/actions/invoiceActions';
-import { InvoiceViewModal } from '@/components/invoices/InvoiceViewModal';
+import { syncInvoicesAction, fetchInvoicesAction, fetchInvoicePdfAction } from '@/app/actions/invoiceActions';
 import { CursorPagination } from '@/components/common/CursorPagination';
 import { toast } from 'sonner';
 
@@ -51,7 +51,7 @@ export function InvoicesClientView({ initialData, clients }: InvoicesClientViewP
   const [cursorHistory, setCursorHistory] = useState<(number | undefined)[]>([initialCursor]);
   const [currentCursorIndex, setCurrentCursorIndex] = useState(0);
 
-  const [activeInvoice, setActiveInvoice] = useState<InvoiceDto | null>(null);
+  const [loadingPdfId, setLoadingPdfId] = useState<number | null>(null);
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [isLoading, startLoading] = useTransition();
   const [isSyncing, startSync] = useTransition();
@@ -163,6 +163,41 @@ export function InvoicesClientView({ initialData, clients }: InvoicesClientViewP
     return invoices.reduce((sum, inv) => sum + (inv.dueAmount || 0), 0);
   }, [invoices]);
 
+  const handleOpenInvoicePdf = async (invoiceId: number, download = false) => {
+    setLoadingPdfId(invoiceId);
+    try {
+      const res = await fetchInvoicePdfAction(invoiceId);
+      if (!res.success || !res.data) {
+        toast.error(res.message || 'Failed to generate invoice PDF');
+        return;
+      }
+
+      const byteCharacters = atob(res.data.base64);
+      const byteNumbers = new Array(byteCharacters.length);
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+      }
+      const blob = new Blob([new Uint8Array(byteNumbers)], { type: 'application/pdf' });
+      const blobUrl = URL.createObjectURL(blob);
+
+      if (download) {
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = res.data.fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+      } else {
+        window.open(blobUrl, '_blank', 'noopener,noreferrer');
+      }
+    } catch {
+      toast.error('Failed to load invoice PDF');
+    } finally {
+      setLoadingPdfId(null);
+    }
+  };
+
   const getStatusText = (status: InvoiceStatus) => {
     switch (status) {
       case InvoiceStatus.Paid:
@@ -206,7 +241,8 @@ export function InvoicesClientView({ initialData, clients }: InvoicesClientViewP
       width: '180px',
       cell: (inv) => (
         <button
-          onClick={() => setActiveInvoice(inv)}
+          onClick={() => handleOpenInvoicePdf(inv.id, false)}
+          title="Preview Official PDF"
           style={{
             background: 'none',
             border: 'none',
@@ -357,15 +393,27 @@ export function InvoicesClientView({ initialData, clients }: InvoicesClientViewP
       header: 'Action',
       width: '100px',
       cell: (inv) => (
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => setActiveInvoice(inv)}
-          title="View & Print Invoice"
-        >
-          <Printer size={14} style={{ marginRight: '4px' }} />
-          Print
-        </Button>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '6px' }}>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => handleOpenInvoicePdf(inv.id, false)}
+            isLoading={loadingPdfId === inv.id}
+            title="Preview Official PDF"
+          >
+            <Printer size={14} style={{ marginRight: '4px' }} />
+            PDF
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => handleOpenInvoicePdf(inv.id, true)}
+            disabled={loadingPdfId === inv.id}
+            title="Download Official PDF"
+          >
+            <Download size={14} />
+          </Button>
+        </div>
       ),
     },
   ];
@@ -539,15 +587,6 @@ export function InvoicesClientView({ initialData, clients }: InvoicesClientViewP
           onPageSizeChange={(newSize) => setPageSize(newSize)}
         />
       </div>
-
-      {/* Invoice Printable View Modal */}
-      {activeInvoice && (
-        <InvoiceViewModal
-          invoice={activeInvoice}
-          isOpen={!!activeInvoice}
-          onClose={() => setActiveInvoice(null)}
-        />
-      )}
     </div>
   );
 }

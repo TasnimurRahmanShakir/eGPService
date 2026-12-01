@@ -12,7 +12,8 @@ import {
   CashCollectionSummaryDto,
   TenderSaleDto,
   TenderSaleSummaryDto,
-  InvoiceDto
+  InvoiceDto,
+  PaymentAccountDto
 } from './types';
 import type {
   ClientCreateInput,
@@ -26,7 +27,9 @@ import type {
   TendererUpdateInput,
   CashCollectionCreateInput,
   TenderSaleCreateInput,
-  TenderSaleUpdateInput
+  TenderSaleUpdateInput,
+  PaymentAccountCreateInput,
+  PaymentAccountUpdateInput
 } from '@egp/schema';
 
 export class ApiError extends Error {
@@ -448,6 +451,28 @@ export function createApiClient(customBaseUrl?: string, customHeaders?: Record<s
       sync: () =>
         request<{ message: string }>('/invoices/sync', {
           method: 'POST'
+        })
+    },
+
+    paymentAccounts: {
+      getAll: (activeOnly = false, options?: RequestOptions) =>
+        request<PaymentAccountDto[]>('/paymentaccounts', {
+          ...options,
+          params: { ...options?.params, activeOnly }
+        }),
+      create: (data: PaymentAccountCreateInput) =>
+        request<{ id: number; message: string }>('/paymentaccounts', {
+          method: 'POST',
+          body: JSON.stringify(data)
+        }),
+      update: (id: number, data: PaymentAccountUpdateInput) =>
+        request<void>(`/paymentaccounts/${id}`, {
+          method: 'PUT',
+          body: JSON.stringify(data)
+        }),
+      delete: (id: number) =>
+        request<void>(`/paymentaccounts/${id}`, {
+          method: 'DELETE'
         })
     }
   };
