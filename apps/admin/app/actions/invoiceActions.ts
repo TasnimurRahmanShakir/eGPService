@@ -95,8 +95,8 @@ export async function fetchInvoicePdfAction(
     const buffer = Buffer.from(await res.arrayBuffer());
     const base64 = buffer.toString('base64');
     const disposition = res.headers.get('content-disposition') || '';
-    const match = disposition.match(/filename="?([^"]+)"?/i);
-    const fileName = match?.[1] || `Invoice-${id}.pdf`;
+    const match = disposition.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i);
+    const fileName = match?.[1] ? decodeURIComponent(match[1].trim()) : `Invoice-${id}.pdf`;
 
     return {
       success: true,
