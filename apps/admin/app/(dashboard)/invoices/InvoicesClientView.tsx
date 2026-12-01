@@ -175,18 +175,20 @@ export function InvoicesClientView({ initialData, clients }: InvoicesClientViewP
     }
   };
 
-  const getStatusText = (status: InvoiceStatus) => {
-    switch (status) {
-      case InvoiceStatus.Paid:
-        return <span style={{ fontWeight: 700, fontSize: '0.8rem', color: '#059669' }}>PAID</span>;
-      case InvoiceStatus.PartiallyPaid:
-        return <span style={{ fontWeight: 700, fontSize: '0.8rem', color: '#D97706' }}>PARTIALLY PAID</span>;
-      case InvoiceStatus.Cancelled:
-        return <span style={{ fontWeight: 700, fontSize: '0.8rem', color: '#64748B' }}>CANCELLED</span>;
-      case InvoiceStatus.Unpaid:
-      default:
-        return <span style={{ fontWeight: 700, fontSize: '0.8rem', color: '#E11D48' }}>UNPAID</span>;
+  const getStatusText = (inv: InvoiceDto) => {
+    if (inv.status === InvoiceStatus.Cancelled) {
+      return <span style={{ fontWeight: 700, fontSize: '0.8rem', color: '#64748B' }}>CANCELLED</span>;
     }
+    if (inv.totalAmount === 0 && inv.dueAmount === 0) {
+      return <span style={{ fontWeight: 700, fontSize: '0.8rem', color: '#059669' }}>CLEAR</span>;
+    }
+    if (inv.dueAmount === 0 || inv.status === InvoiceStatus.Paid) {
+      return <span style={{ fontWeight: 700, fontSize: '0.8rem', color: '#059669' }}>PAID</span>;
+    }
+    if (inv.status === InvoiceStatus.PartiallyPaid || inv.totalPaid > 0) {
+      return <span style={{ fontWeight: 700, fontSize: '0.8rem', color: '#D97706' }}>PARTIALLY PAID</span>;
+    }
+    return <span style={{ fontWeight: 700, fontSize: '0.8rem', color: '#E11D48' }}>UNPAID</span>;
   };
 
   const getTypeText = (type: InvoiceType | string) => {
@@ -364,7 +366,7 @@ export function InvoicesClientView({ initialData, clients }: InvoicesClientViewP
       header: 'Status',
       accessorKey: 'status',
       width: '110px',
-      cell: (inv) => getStatusText(inv.status),
+      cell: (inv) => getStatusText(inv),
     },
     {
       header: 'Action',

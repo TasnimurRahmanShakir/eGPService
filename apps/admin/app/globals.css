@@ -172,6 +172,7 @@ textarea {
 .admin-shell-layout {
   display: flex;
   height: 100vh;
+  height: 100dvh;
   width: 100vw;
   overflow: hidden;
   background-color: var(--background);
@@ -188,6 +189,7 @@ textarea {
   flex-direction: column;
   flex-shrink: 0;
   height: 100vh;
+  height: 100dvh;
   z-index: 50;
   transition: width var(--duration-normal) var(--ease-standard), transform var(--duration-normal) var(--ease-standard);
   box-shadow: 1px 0 3px rgba(15, 23, 42, 0.02);
@@ -284,6 +286,7 @@ textarea {
   flex-direction: column;
   gap: 0.25rem;
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
 }
 
@@ -344,6 +347,7 @@ textarea {
   border-top: 1px solid var(--border);
   font-size: 0.75rem;
   color: var(--muted-foreground);
+  flex-shrink: 0;
 }
 
 /* Main Column */

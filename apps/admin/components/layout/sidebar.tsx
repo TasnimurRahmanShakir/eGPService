@@ -64,9 +64,28 @@ export function AdminSidebar({
     <aside className={`admin-sidebar ${isCollapsed ? 'collapsed' : ''} ${isMobileOpen ? 'mobile-open' : ''}`}>
       {/* Brand Header */}
       <div className="sidebar-brand-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', overflow: 'hidden' }}>
-          <div className="brand-logo-badge" title="eGP Tender BD Enterprise Portal">
-            <ShieldCheck size={20} strokeWidth={2.5} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', overflow: 'hidden' }}>
+          <div
+            title="eGP Tender BD Enterprise Portal"
+            style={{
+              width: isCollapsed ? '36px' : '42px',
+              height: '36px',
+              borderRadius: '8px',
+              backgroundColor: '#FFFFFF',
+              border: '1px solid #E2E8F0',
+              padding: '3px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+              overflow: 'hidden',
+            }}
+          >
+            <img
+              src="/e-GP Tender BD Identity-20.png"
+              alt="eGP Tender BD"
+              style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+            />
           </div>
           <div className="sidebar-text-hide" style={{ minWidth: 0 }}>
             <h2 className="brand-title">eGP Tender BD</h2>

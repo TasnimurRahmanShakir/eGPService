@@ -171,26 +171,18 @@ export function TendersClientView({
     <div
       style={{
         display: 'flex',
-        gap: '1.25rem',
+        flexDirection: 'column',
+        gap: '1.15rem',
         width: '100%',
-        alignItems: 'flex-start',
       }}
     >
-      {/* Master Left Sidebar: 30-Day Chronological Date Dictionary List */}
-      <TenderDateDictionaryList
-        indexItems={closingIndex}
-        selectedDate={selectedDate}
-        onSelectDate={handleSelectDate}
-        isLoading={isPending}
-      />
-
-      {/* Detail Right Section: Content & SpreadSheet Matrix */}
+      {/* Full-Width Content & SpreadSheet Matrix */}
       <div
         style={{
           display: 'flex',
           flexDirection: 'column',
-          gap: '1.25rem',
-          flex: 1,
+          gap: '1.15rem',
+          width: '100%',
           minWidth: 0,
         }}
       >
@@ -373,6 +365,14 @@ export function TendersClientView({
         <div className="mobile-scroll-hint">
           <span>⇄ Swipe horizontally to inspect all spreadsheet matrix columns</span>
         </div>
+
+        {/* Google Sheets-style Date Sheet Tabs */}
+        <TenderDateDictionaryList
+          indexItems={closingIndex}
+          selectedDate={selectedDate}
+          onSelectDate={handleSelectDate}
+          isLoading={isPending}
+        />
 
         {/* Table View or Smooth Loading Skeleton */}
         {isPending ? (
