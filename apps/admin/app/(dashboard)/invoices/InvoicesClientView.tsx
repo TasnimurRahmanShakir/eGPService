@@ -19,7 +19,7 @@ import {
 import { Button, Badge, DataTable, MoneyDisplay, type Column } from '@egp/ui';
 import { type InvoiceDto, type ClientDto, type CursorPagedResult, InvoiceStatus, InvoiceType } from '@egp/api-client';
 import { formatFriendlyDate } from '@/lib/date-utils';
-import { syncInvoicesAction, fetchInvoicesAction, fetchInvoicePdfAction } from '@/app/actions/invoiceActions';
+import { syncInvoicesAction, fetchInvoicesAction } from '@/app/actions/invoiceActions';
 import { CursorPagination } from '@/components/common/CursorPagination';
 import { toast } from 'sonner';
 
@@ -51,7 +51,6 @@ export function InvoicesClientView({ initialData, clients }: InvoicesClientViewP
   const [cursorHistory, setCursorHistory] = useState<(number | undefined)[]>([initialCursor]);
   const [currentCursorIndex, setCurrentCursorIndex] = useState(0);
 
-  const [loadingPdfId, setLoadingPdfId] = useState<number | null>(null);
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [isLoading, startLoading] = useTransition();
   const [isSyncing, startSync] = useTransition();
@@ -163,38 +162,16 @@ export function InvoicesClientView({ initialData, clients }: InvoicesClientViewP
     return invoices.reduce((sum, inv) => sum + (inv.dueAmount || 0), 0);
   }, [invoices]);
 
-  const handleOpenInvoicePdf = async (invoiceId: number, download = false) => {
-    setLoadingPdfId(invoiceId);
-    try {
-      const res = await fetchInvoicePdfAction(invoiceId);
-      if (!res.success || !res.data) {
-        toast.error(res.message || 'Failed to generate invoice PDF');
-        return;
-      }
-
-      const byteCharacters = atob(res.data.base64);
-      const byteNumbers = new Array(byteCharacters.length);
-      for (let i = 0; i < byteCharacters.length; i++) {
-        byteNumbers[i] = byteCharacters.charCodeAt(i);
-      }
-      const blob = new Blob([new Uint8Array(byteNumbers)], { type: 'application/pdf' });
-      const blobUrl = URL.createObjectURL(blob);
-
-      if (download) {
-        const a = document.createElement('a');
-        a.href = blobUrl;
-        a.download = res.data.fileName;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
-      } else {
-        window.open(blobUrl, '_blank', 'noopener,noreferrer');
-      }
-    } catch {
-      toast.error('Failed to load invoice PDF');
-    } finally {
-      setLoadingPdfId(null);
+  const handleOpenInvoicePdf = (invoiceId: number, download = false) => {
+    const url = `/api/invoices/${invoiceId}/pdf${download ? '?download=true' : ''}`;
+    if (download) {
+      const a = document.createElement('a');
+      a.href = url;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    } else {
+      window.open(url, '_blank', 'noopener,noreferrer');
     }
   };
 
@@ -398,7 +375,6 @@ export function InvoicesClientView({ initialData, clients }: InvoicesClientViewP
             variant="secondary"
             size="sm"
             onClick={() => handleOpenInvoicePdf(inv.id, false)}
-            isLoading={loadingPdfId === inv.id}
             title="Preview Official PDF"
           >
             <Printer size={14} style={{ marginRight: '4px' }} />
@@ -408,7 +384,6 @@ export function InvoicesClientView({ initialData, clients }: InvoicesClientViewP
             variant="secondary"
             size="sm"
             onClick={() => handleOpenInvoicePdf(inv.id, true)}
-            disabled={loadingPdfId === inv.id}
             title="Download Official PDF"
           >
             <Download size={14} />
