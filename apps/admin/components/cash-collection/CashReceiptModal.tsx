@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Modal, Button } from '@egp/ui';
-import { Printer, ShieldCheck, CheckCircle2, Download } from 'lucide-react';
+import { Printer, CheckCircle2, Download } from 'lucide-react';
 import type { CashCollectionDto } from '@egp/api-client';
 
 interface CashReceiptModalProps {
@@ -35,6 +35,27 @@ export function CashReceiptModal({ isOpen, onClose, collection }: CashReceiptMod
     const receiptElement = document.getElementById('printable-receipt');
     if (!receiptElement) return;
 
+    const clone = receiptElement.cloneNode(true) as HTMLElement;
+    clone.querySelectorAll('.no-print').forEach((el) => el.remove());
+
+    // Inline logo as base64 data URI so the downloaded HTML works offline
+    const logoImg = clone.querySelector('img[data-receipt-logo]') as HTMLImageElement | null;
+    const liveLogo = receiptElement.querySelector('img[data-receipt-logo]') as HTMLImageElement | null;
+    if (logoImg && liveLogo && liveLogo.complete && liveLogo.naturalWidth > 0) {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = liveLogo.naturalWidth;
+        canvas.height = liveLogo.naturalHeight;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(liveLogo, 0, 0);
+          logoImg.src = canvas.toDataURL('image/png');
+        }
+      } catch {
+        logoImg.src = `${window.location.origin}/e-GP Tender BD Identity-20.png`;
+      }
+    }
+
     // Build standalone HTML receipt for clean offline viewing and printing
     const htmlContent = `<!DOCTYPE html>
 <html lang="bn">
@@ -64,35 +85,18 @@ export function CashReceiptModal({ isOpen, onClose, collection }: CashReceiptMod
       padding: 24px;
       box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
     }
-    .no-print-bar {
-      display: flex;
-      justify-content: flex-end;
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-    .btn-action {
-      background: #047857;
-      color: #FFFFFF;
-      border: none;
-      padding: 8px 16px;
-      border-radius: 6px;
-      font-weight: 600;
-      font-size: 13px;
-      cursor: pointer;
+    .no-print {
+      display: none !important;
     }
     @media print {
       body { background: #FFFFFF; padding: 0; }
       .receipt-container { border: none; box-shadow: none; padding: 0; }
-      .no-print-bar { display: none !important; }
     }
   </style>
 </head>
 <body>
   <div class="receipt-container">
-    <div class="no-print-bar">
-      <button class="btn-action" onclick="window.print()">Print / Save as PDF</button>
-    </div>
-    ${receiptElement.innerHTML}
+    ${clone.innerHTML}
   </div>
 </body>
 </html>`;
@@ -144,8 +148,13 @@ export function CashReceiptModal({ isOpen, onClose, collection }: CashReceiptMod
         {/* Header Branding */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '2px solid #E2E8F0', paddingBottom: '0.75rem' }}>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <ShieldCheck size={22} style={{ color: '#047857' }} />
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <img
+                data-receipt-logo
+                src="/e-GP Tender BD Identity-20.png"
+                alt="eGP Tender BD"
+                style={{ width: '28px', height: '28px', objectFit: 'contain' }}
+              />
               <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0F172A', margin: 0 }}>
                 eGP Tender BD
               </h2>
@@ -241,30 +250,30 @@ export function CashReceiptModal({ isOpen, onClose, collection }: CashReceiptMod
             <CheckCircle2 size={14} /> Verified &amp; Recorded
           </div>
         </div>
+      </div>
 
-        {/* Action Buttons */}
-        <div 
-          className="no-print" 
-          style={{ 
-            display: 'flex', 
-            justifyContent: 'flex-end', 
-            alignItems: 'center',
-            gap: '0.625rem', 
-            marginTop: '0.75rem',
-            paddingTop: '0.75rem',
-            borderTop: '1px solid #F1F5F9'
-          }}
-        >
-          <Button variant="secondary" onClick={onClose} type="button">
-            Close
-          </Button>
-          <Button variant="secondary" icon={<Download size={15} />} onClick={handleDownload} type="button">
-            Download Receipt
-          </Button>
-          <Button variant="primary" icon={<Printer size={15} />} onClick={handlePrint} type="button">
-            Print Money Receipt
-          </Button>
-        </div>
+      {/* Action Buttons (outside #printable-receipt so never included in download/print) */}
+      <div
+        className="no-print"
+        style={{
+          display: 'flex',
+          justifyContent: 'flex-end',
+          alignItems: 'center',
+          gap: '0.625rem',
+          marginTop: '0.75rem',
+          paddingTop: '0.75rem',
+          borderTop: '1px solid #F1F5F9'
+        }}
+      >
+        <Button variant="secondary" onClick={onClose} type="button">
+          Close
+        </Button>
+        <Button variant="secondary" icon={<Download size={15} />} onClick={handleDownload} type="button">
+          Download Receipt
+        </Button>
+        <Button variant="primary" icon={<Printer size={15} />} onClick={handlePrint} type="button">
+          Print Money Receipt
+        </Button>
       </div>
     </Modal>
   );
