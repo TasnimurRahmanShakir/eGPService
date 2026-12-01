@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Calendar, Layers, FileSpreadsheet } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Calendar, Layers, FileSpreadsheet, ChevronDown } from 'lucide-react';
 import type { TenderClosingIndexDto } from '@egp/api-client';
 
 interface TenderDateDictionaryListProps {
@@ -18,6 +18,11 @@ export function TenderDateDictionaryList({
   isLoading = false,
 }: TenderDateDictionaryListProps) {
   const [customDate, setCustomDate] = useState('');
+  const [visibleCount, setVisibleCount] = useState<number>(6);
+  const [isMoreOpen, setIsMoreOpen] = useState(false);
+
+  const barRef = useRef<HTMLDivElement>(null);
+  const moreRef = useRef<HTMLDivElement>(null);
 
   // Local date strings in YYYY-MM-DD
   const now = new Date();
@@ -26,42 +31,94 @@ export function TenderDateDictionaryList({
   tomorrow.setDate(tomorrow.getDate() + 1);
   const tomorrowStr = new Date(tomorrow.getTime() - tomorrow.getTimezoneOffset() * 60000).toISOString().split('T')[0];
 
+  // Dynamically calculate how many date tabs fit in the current viewport width
+  useEffect(() => {
+    const el = barRef.current;
+    if (!el) return;
+
+    const calculateFit = () => {
+      const totalWidth = el.clientWidth;
+      // Reserve space for: All Active tab (~120px), Custom Date (~145px), More button (~110px), padding/gaps (~45px)
+      const reservedWithoutMore = 290;
+      const avgTabWidth = 142;
+
+      const maxWithoutMore = Math.floor((totalWidth - reservedWithoutMore) / avgTabWidth);
+      if (indexItems.length <= maxWithoutMore) {
+        setVisibleCount(indexItems.length);
+      } else {
+        const availableForDates = Math.max(0, totalWidth - (reservedWithoutMore + 115));
+        setVisibleCount(Math.max(1, Math.floor(availableForDates / avgTabWidth)));
+      }
+    };
+
+    calculateFit();
+    const observer = new ResizeObserver(calculateFit);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [indexItems.length]);
+
+  // Close overflow dropdown on outside click
+  useEffect(() => {
+    if (!isMoreOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) {
+        setIsMoreOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isMoreOpen]);
+
   const handleCustomDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
     setCustomDate(val);
     if (val) {
       onSelectDate(val);
+      setIsMoreOpen(false);
     }
   };
 
+  const formatDateLabel = (dateStr: string) => {
+    const isToday = dateStr === todayStr;
+    const isTomorrow = dateStr === tomorrowStr;
+    const dateObj = new Date(dateStr + 'T00:00:00Z');
+    const dayName = dateObj.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' });
+    const monthDay = dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+
+    if (isToday) return `Today (${monthDay})`;
+    if (isTomorrow) return `Tomorrow (${monthDay})`;
+    return `${monthDay} (${dayName})`;
+  };
+
   const totalUpcomingTenders = indexItems.reduce((acc, item) => acc + item.tenderCount, 0);
+  const visibleItems = indexItems.slice(0, visibleCount);
+  const overflowItems = indexItems.slice(visibleCount);
+  const selectedOverflowItem = overflowItems.find((item) => item.date === selectedDate);
 
   return (
     <div
+      ref={barRef}
       style={{
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        gap: '0.75rem',
+        gap: '0.5rem',
         backgroundColor: '#F1F5F9',
         border: '1px solid #CBD5E1',
         borderRadius: '10px',
         padding: '0.4rem 0.65rem 0 0.65rem',
         width: '100%',
-        flexWrap: 'wrap',
+        position: 'relative',
       }}
     >
-      {/* Google Sheets-style Horizontal Scrollable Tabs */}
+      {/* Visible Tabs + More Overflow Button */}
       <div
         style={{
           display: 'flex',
           alignItems: 'flex-end',
           gap: '0.25rem',
-          overflowX: 'auto',
           flex: 1,
           minWidth: 0,
-          scrollbarWidth: 'thin',
-          paddingBottom: '0px',
         }}
       >
         {/* Sheet 0: All Active Tenders */}
@@ -69,6 +126,7 @@ export function TenderDateDictionaryList({
           type="button"
           onClick={() => {
             setCustomDate('');
+            setIsMoreOpen(false);
             onSelectDate(null);
           }}
           disabled={isLoading}
@@ -76,7 +134,7 @@ export function TenderDateDictionaryList({
             display: 'inline-flex',
             alignItems: 'center',
             gap: '0.45rem',
-            padding: '0.5rem 0.85rem',
+            padding: '0.5rem 0.8rem',
             borderTopLeftRadius: '8px',
             borderTopRightRadius: '8px',
             border: selectedDate === null ? '1px solid #CBD5E1' : '1px solid transparent',
@@ -108,21 +166,10 @@ export function TenderDateDictionaryList({
           </span>
         </button>
 
-        {/* Sheet Tabs for each Closing Date */}
-        {indexItems.map((item) => {
+        {/* Visible Date Tabs */}
+        {visibleItems.map((item) => {
           const isSelected = selectedDate === item.date;
-          const isToday = item.date === todayStr;
-          const isTomorrow = item.date === tomorrowStr;
-
-          const dateObj = new Date(item.date + 'T00:00:00Z');
-          const dayName = dateObj.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' });
-          const monthDay = dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-
-          const label = isToday
-            ? `Today (${monthDay})`
-            : isTomorrow
-            ? `Tomorrow (${monthDay})`
-            : `${monthDay} (${dayName})`;
+          const label = formatDateLabel(item.date);
 
           return (
             <button
@@ -130,6 +177,7 @@ export function TenderDateDictionaryList({
               type="button"
               onClick={() => {
                 setCustomDate('');
+                setIsMoreOpen(false);
                 onSelectDate(item.date);
               }}
               disabled={isLoading}
@@ -137,7 +185,7 @@ export function TenderDateDictionaryList({
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.4rem',
-                padding: '0.5rem 0.85rem',
+                padding: '0.5rem 0.8rem',
                 borderTopLeftRadius: '8px',
                 borderTopRightRadius: '8px',
                 border: isSelected ? '1px solid #CBD5E1' : '1px solid transparent',
@@ -170,6 +218,117 @@ export function TenderDateDictionaryList({
             </button>
           );
         })}
+
+        {/* Overflow "More (+N)" Dropdown Button */}
+        {overflowItems.length > 0 && (
+          <div ref={moreRef} style={{ position: 'relative', paddingBottom: '0.35rem', flexShrink: 0 }}>
+            <button
+              type="button"
+              onClick={() => setIsMoreOpen((prev) => !prev)}
+              disabled={isLoading}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                padding: '0.38rem 0.7rem',
+                borderRadius: '6px',
+                border: selectedOverflowItem ? '1px solid #4F46E5' : '1px solid #CBD5E1',
+                backgroundColor: selectedOverflowItem ? '#EEF2FF' : '#FFFFFF',
+                color: selectedOverflowItem ? '#3730A3' : '#334155',
+                fontWeight: 600,
+                fontSize: '0.78rem',
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <span>
+                {selectedOverflowItem
+                  ? formatDateLabel(selectedOverflowItem.date)
+                  : `More (+${overflowItems.length})`}
+              </span>
+              <ChevronDown size={14} style={{ transform: isMoreOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
+            </button>
+
+            {isMoreOpen && (
+              <div
+                style={{
+                  position: 'absolute',
+                  top: 'calc(100% + 6px)',
+                  left: 0,
+                  minWidth: '220px',
+                  maxHeight: '300px',
+                  overflowY: 'auto',
+                  backgroundColor: '#FFFFFF',
+                  border: '1px solid #E2E8F0',
+                  borderRadius: '10px',
+                  boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.12), 0 4px 10px -2px rgba(15, 23, 42, 0.06)',
+                  padding: '0.4rem',
+                  zIndex: 50,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '2px',
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: '0.68rem',
+                    fontWeight: 700,
+                    color: '#64748B',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.04em',
+                    padding: '0.3rem 0.5rem',
+                  }}
+                >
+                  More Closing Dates ({overflowItems.length})
+                </div>
+
+                {overflowItems.map((item) => {
+                  const isSelected = selectedDate === item.date;
+                  return (
+                    <button
+                      key={item.date}
+                      type="button"
+                      onClick={() => {
+                        setCustomDate('');
+                        setIsMoreOpen(false);
+                        onSelectDate(item.date);
+                      }}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        width: '100%',
+                        padding: '0.45rem 0.6rem',
+                        borderRadius: '6px',
+                        border: 'none',
+                        backgroundColor: isSelected ? '#EEF2FF' : 'transparent',
+                        color: isSelected ? '#3730A3' : '#1E293B',
+                        fontWeight: isSelected ? 700 : 500,
+                        fontSize: '0.8rem',
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                      }}
+                    >
+                      <span>{formatDateLabel(item.date)}</span>
+                      <span
+                        style={{
+                          padding: '1px 7px',
+                          borderRadius: '10px',
+                          fontSize: '0.7rem',
+                          fontWeight: 700,
+                          backgroundColor: isSelected ? '#4F46E5' : '#F1F5F9',
+                          color: isSelected ? '#FFFFFF' : '#475569',
+                        }}
+                      >
+                        {item.tenderCount}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Compact Custom Date Picker */}
@@ -177,8 +336,8 @@ export function TenderDateDictionaryList({
         style={{
           display: 'flex',
           alignItems: 'center',
-          gap: '0.4rem',
-          paddingBottom: '0.4rem',
+          gap: '0.35rem',
+          paddingBottom: '0.35rem',
           flexShrink: 0,
         }}
       >
@@ -191,14 +350,15 @@ export function TenderDateDictionaryList({
           disabled={isLoading}
           title="Jump to any custom date"
           style={{
-            padding: '0.25rem 0.5rem',
-            fontSize: '0.78rem',
+            padding: '0.25rem 0.45rem',
+            fontSize: '0.75rem',
             border: customDate === selectedDate && selectedDate !== null ? '1px solid #4F46E5' : '1px solid #CBD5E1',
             borderRadius: '6px',
             backgroundColor: '#FFFFFF',
             color: '#1E293B',
             outline: 'none',
             cursor: 'pointer',
+            maxWidth: '130px',
           }}
         />
       </div>

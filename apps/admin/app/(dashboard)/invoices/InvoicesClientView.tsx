@@ -397,49 +397,49 @@ export function InvoicesClientView({ initialData, clients }: InvoicesClientViewP
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', marginTop: '1.25rem' }}>
-      {/* Metric KPI Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
+      {/* Compact Metric KPI Cards */}
+      <div className="kpi-cards-grid">
         {/* Card 1 */}
-        <div style={{ backgroundColor: '#ffffff', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '1.25rem', display: 'flex', alignItems: 'center', gap: '1rem', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-          <div style={{ width: '48px', height: '48px', borderRadius: '10px', backgroundColor: '#F0FDFA', color: '#0F766E', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Receipt size={24} />
+        <div style={{ backgroundColor: '#ffffff', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '0.7rem 0.9rem', display: 'flex', alignItems: 'center', gap: '0.75rem', boxShadow: '0 1px 2px rgba(0,0,0,0.03)' }}>
+          <div style={{ width: '36px', height: '36px', borderRadius: '8px', backgroundColor: '#F0FDFA', color: '#0F766E', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <Receipt size={18} />
           </div>
-          <div>
-            <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#64748B' }}>Total Invoices</div>
-            <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0F172A' }}>{data.totalCount}</div>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748B', whiteSpace: 'nowrap' }}>Total Invoices</div>
+            <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#0F172A' }}>{data.totalCount}</div>
           </div>
         </div>
 
         {/* Card 2 */}
-        <div style={{ backgroundColor: '#ffffff', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '1.25rem', display: 'flex', alignItems: 'center', gap: '1rem', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-          <div style={{ width: '48px', height: '48px', borderRadius: '10px', backgroundColor: '#EEF2FF', color: '#4338CA', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <DollarSign size={24} />
+        <div style={{ backgroundColor: '#ffffff', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '0.7rem 0.9rem', display: 'flex', alignItems: 'center', gap: '0.75rem', boxShadow: '0 1px 2px rgba(0,0,0,0.03)' }}>
+          <div style={{ width: '36px', height: '36px', borderRadius: '8px', backgroundColor: '#EEF2FF', color: '#4338CA', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <DollarSign size={18} />
           </div>
-          <div>
-            <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#64748B' }}>Total Invoiced</div>
-            <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#4338CA' }}>৳{totalInvoicedAmount.toLocaleString()}</div>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748B', whiteSpace: 'nowrap' }}>Total Invoiced</div>
+            <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#4338CA' }}>৳{totalInvoicedAmount.toLocaleString()}</div>
           </div>
         </div>
 
         {/* Card 3 */}
-        <div style={{ backgroundColor: '#ffffff', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '1.25rem', display: 'flex', alignItems: 'center', gap: '1rem', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-          <div style={{ width: '48px', height: '48px', borderRadius: '10px', backgroundColor: '#ECFDF5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <CheckCircle2 size={24} />
+        <div style={{ backgroundColor: '#ffffff', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '0.7rem 0.9rem', display: 'flex', alignItems: 'center', gap: '0.75rem', boxShadow: '0 1px 2px rgba(0,0,0,0.03)' }}>
+          <div style={{ width: '36px', height: '36px', borderRadius: '8px', backgroundColor: '#ECFDF5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <CheckCircle2 size={18} />
           </div>
-          <div>
-            <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#64748B' }}>Total Collected</div>
-            <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#059669' }}>৳{totalPaidAmount.toLocaleString()}</div>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748B', whiteSpace: 'nowrap' }}>Total Collected</div>
+            <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#059669' }}>৳{totalPaidAmount.toLocaleString()}</div>
           </div>
         </div>
 
         {/* Card 4 */}
-        <div style={{ backgroundColor: '#ffffff', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '1.25rem', display: 'flex', alignItems: 'center', gap: '1rem', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-          <div style={{ width: '48px', height: '48px', borderRadius: '10px', backgroundColor: '#FFF1F2', color: '#E11D48', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <AlertCircle size={24} />
+        <div style={{ backgroundColor: '#ffffff', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '0.7rem 0.9rem', display: 'flex', alignItems: 'center', gap: '0.75rem', boxShadow: '0 1px 2px rgba(0,0,0,0.03)' }}>
+          <div style={{ width: '36px', height: '36px', borderRadius: '8px', backgroundColor: '#FFF1F2', color: '#E11D48', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <AlertCircle size={18} />
           </div>
-          <div>
-            <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#64748B' }}>Total Outstanding Due</div>
-            <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#E11D48' }}>৳{totalDueAmount.toLocaleString()}</div>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748B', whiteSpace: 'nowrap' }}>Outstanding Due</div>
+            <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#E11D48' }}>৳{totalDueAmount.toLocaleString()}</div>
           </div>
         </div>
       </div>

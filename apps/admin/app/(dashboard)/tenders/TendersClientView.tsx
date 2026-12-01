@@ -260,79 +260,67 @@ export function TendersClientView({
           </Button>
         </div>
 
-        {/* Financial Metric Cards for the Selected Scope */}
+        {/* Compact Financial Metric Cards */}
         <div className="kpi-cards-grid">
           <div
             style={{
-              padding: '1.25rem',
+              padding: '0.7rem 0.95rem',
               backgroundColor: 'var(--surface, #FFFFFF)',
               borderRadius: 'var(--radius-card, 10px)',
               border: '1px solid var(--border, #E2E8F0)',
               boxShadow: 'var(--shadow-sm)',
             }}
           >
-            <span style={{ fontSize: '0.875rem', color: 'var(--muted-foreground, #64748B)', fontWeight: 500 }}>
+            <span style={{ fontSize: '0.75rem', color: 'var(--muted-foreground, #64748B)', fontWeight: 600 }}>
               Tenders in View
             </span>
-            <div style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--foreground, #1F2937)', marginTop: '0.25rem', fontVariantNumeric: 'tabular-nums' }}>
+            <div style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--foreground, #1F2937)', marginTop: '0.15rem', fontVariantNumeric: 'tabular-nums' }}>
               {optimisticTenders.length}
             </div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--muted-foreground, #64748B)', marginTop: '0.25rem' }}>
-              {selectedDate ? 'Closing on selected date' : 'All registered tenders'}
-            </div>
           </div>
 
           <div
             style={{
-              padding: '1.25rem',
+              padding: '0.7rem 0.95rem',
               backgroundColor: 'var(--surface, #FFFFFF)',
               borderRadius: 'var(--radius-card, 10px)',
               border: '1px solid var(--border, #E2E8F0)',
               boxShadow: 'var(--shadow-sm)',
             }}
           >
-            <span style={{ fontSize: '0.875rem', color: 'var(--muted-foreground, #64748B)', fontWeight: 500 }}>Total Charge</span>
-            <div style={{ marginTop: '0.25rem' }}>
-              <MoneyDisplay amount={totalCharge} size="lg" />
-            </div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--muted-foreground, #64748B)', marginTop: '0.25rem' }}>
-              Total mapped charges
+            <span style={{ fontSize: '0.75rem', color: 'var(--muted-foreground, #64748B)', fontWeight: 600 }}>Total Charge</span>
+            <div style={{ marginTop: '0.15rem' }}>
+              <MoneyDisplay amount={totalCharge} size="md" />
             </div>
           </div>
 
           <div
             style={{
-              padding: '1.25rem',
+              padding: '0.7rem 0.95rem',
               backgroundColor: 'var(--surface, #FFFFFF)',
               borderRadius: 'var(--radius-card, 10px)',
               border: '1px solid var(--border, #E2E8F0)',
               boxShadow: 'var(--shadow-sm)',
             }}
           >
-            <span style={{ fontSize: '0.875rem', color: 'var(--muted-foreground, #64748B)', fontWeight: 500 }}>Participating Clients</span>
-            <div style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--foreground, #1F2937)', marginTop: '0.25rem', fontVariantNumeric: 'tabular-nums' }}>
+            <span style={{ fontSize: '0.75rem', color: 'var(--muted-foreground, #64748B)', fontWeight: 600 }}>Participating Clients</span>
+            <div style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--foreground, #1F2937)', marginTop: '0.15rem', fontVariantNumeric: 'tabular-nums' }}>
               {totalClientsCount}
             </div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--muted-foreground, #64748B)', marginTop: '0.25rem' }}>
-              Linked across tenders
-            </div>
           </div>
 
           <div
             style={{
-              padding: '1.25rem',
+              padding: '0.7rem 0.95rem',
               backgroundColor: 'var(--surface, #FFFFFF)',
               borderRadius: 'var(--radius-card, 10px)',
               border: '1px solid var(--border, #E2E8F0)',
               boxShadow: 'var(--shadow-sm)',
             }}
           >
-            <span style={{ fontSize: '0.875rem', color: 'var(--muted-foreground, #64748B)', fontWeight: 500 }}>Assigned Licenses</span>
-            <div style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--foreground, #1F2937)', marginTop: '0.25rem', fontVariantNumeric: 'tabular-nums' }}>
+            <span style={{ fontSize: '0.75rem', color: 'var(--muted-foreground, #64748B)', fontWeight: 600 }}>Assigned Licenses</span>
+            <div style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--foreground, #1F2937)', marginTop: '0.15rem', fontVariantNumeric: 'tabular-nums' }}>
               {totalLicensesCount}
-            </div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--muted-foreground, #64748B)', marginTop: '0.25rem' }}>
-              Total license mappings
             </div>
           </div>
         </div>
