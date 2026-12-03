@@ -16,13 +16,13 @@ import {
   Calendar,
   DollarSign,
   TrendingUp,
-  AlertTriangle
+  AlertTriangle,
+  Download
 } from 'lucide-react';
 import { Button, DataTable, MoneyDisplay, type Column, Select } from '@egp/ui';
 import type { CashCollectionDto, CashCollectionSummaryDto, ClientDto, CursorPagedResult } from '@egp/api-client';
 import { formatFriendlyDate } from '@/lib/date-utils';
 import { CollectCashModal } from '@/components/cash-collection/CollectCashModal';
-import { CashReceiptModal } from '@/components/cash-collection/CashReceiptModal';
 import { fetchCashCollectionsAction, fetchCashCollectionSummaryAction } from '@/app/actions/cashCollectionActions';
 import { CursorPagination } from '@/components/common/CursorPagination';
 import { toast } from 'sonner';
@@ -69,8 +69,20 @@ export function CashCollectionClientView({
   const [currentCursorIndex, setCurrentCursorIndex] = useState(0);
 
   const [isCollectOpen, setIsCollectOpen] = useState(false);
-  const [receiptCollection, setReceiptCollection] = useState<CashCollectionDto | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const openReceiptPdf = (id: number, download = false) => {
+    if (download) {
+      const link = document.createElement('a');
+      link.href = `/api/cash-collections/${id}/pdf?download=true`;
+      link.download = `MoneyReceipt-${id}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      return;
+    }
+    window.open(`/api/cash-collections/${id}/pdf`, '_blank', 'noopener,noreferrer');
+  };
   const [isLoading, startLoading] = useTransition();
 
   // Debounce search input
@@ -188,7 +200,7 @@ export function CashCollectionClientView({
       width: '140px',
       cell: (c) => (
         <button
-          onClick={() => setReceiptCollection(c)}
+          onClick={() => openReceiptPdf(c.id, false)}
           style={{
             background: 'none',
             border: 'none',
@@ -196,7 +208,7 @@ export function CashCollectionClientView({
             cursor: 'pointer',
             textAlign: 'left',
           }}
-          title="Click to view & print money receipt"
+          title="Click to open Money Receipt PDF"
         >
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
             <Receipt size={14} style={{ color: '#0F766E' }} />
@@ -377,15 +389,24 @@ export function CashCollectionClientView({
       header: 'Receipt',
       align: 'right',
       cell: (c) => (
-        <Button
-          size="sm"
-          variant="outline"
-          icon={<Receipt size={14} />}
-          onClick={() => setReceiptCollection(c)}
-          title="Print or view money receipt"
-        >
-          Receipt
-        </Button>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+          <Button
+            size="sm"
+            variant="outline"
+            icon={<Receipt size={14} />}
+            onClick={() => openReceiptPdf(c.id, false)}
+            title="View Money Receipt PDF"
+          >
+            PDF
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            icon={<Download size={14} />}
+            onClick={() => openReceiptPdf(c.id, true)}
+            title="Download Money Receipt PDF"
+          />
+        </div>
       ),
     },
   ];
@@ -531,15 +552,6 @@ export function CashCollectionClientView({
             setIsCollectOpen(false);
             refreshData();
           }}
-        />
-      )}
-
-      {/* Printable Money Receipt Modal */}
-      {receiptCollection && (
-        <CashReceiptModal
-          isOpen={!!receiptCollection}
-          onClose={() => setReceiptCollection(null)}
-          collection={receiptCollection}
         />
       )}
     </>

@@ -23,93 +23,16 @@ export function CashReceiptModal({ isOpen, onClose, collection }: CashReceiptMod
   });
 
   const handlePrint = () => {
-    const originalTitle = document.title;
-    document.title = fileName;
-    window.print();
-    setTimeout(() => {
-      document.title = originalTitle;
-    }, 1000);
+    window.open(`/api/cash-collections/${collection.id}/pdf`, '_blank', 'noopener,noreferrer');
   };
 
   const handleDownload = () => {
-    const receiptElement = document.getElementById('printable-receipt');
-    if (!receiptElement) return;
-
-    const clone = receiptElement.cloneNode(true) as HTMLElement;
-    clone.querySelectorAll('.no-print').forEach((el) => el.remove());
-
-    // Inline logo as base64 data URI so the downloaded HTML works offline
-    const logoImg = clone.querySelector('img[data-receipt-logo]') as HTMLImageElement | null;
-    const liveLogo = receiptElement.querySelector('img[data-receipt-logo]') as HTMLImageElement | null;
-    if (logoImg && liveLogo && liveLogo.complete && liveLogo.naturalWidth > 0) {
-      try {
-        const canvas = document.createElement('canvas');
-        canvas.width = liveLogo.naturalWidth;
-        canvas.height = liveLogo.naturalHeight;
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          ctx.drawImage(liveLogo, 0, 0);
-          logoImg.src = canvas.toDataURL('image/png');
-        }
-      } catch {
-        logoImg.src = `${window.location.origin}/e-GP Tender BD Identity-20.png`;
-      }
-    }
-
-    // Build standalone HTML receipt for clean offline viewing and printing
-    const htmlContent = `<!DOCTYPE html>
-<html lang="bn">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${fileName}</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-      margin: 0;
-      padding: 30px 15px;
-      background: #F8FAFC;
-      color: #0F172A;
-      display: flex;
-      justify-content: center;
-      align-items: flex-start;
-      min-height: 100vh;
-    }
-    .receipt-container {
-      width: 100%;
-      max-width: 580px;
-      background: #FFFFFF;
-      border: 1px solid #E2E8F0;
-      border-radius: 12px;
-      padding: 24px;
-      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-    }
-    .no-print {
-      display: none !important;
-    }
-    @media print {
-      body { background: #FFFFFF; padding: 0; }
-      .receipt-container { border: none; box-shadow: none; padding: 0; }
-    }
-  </style>
-</head>
-<body>
-  <div class="receipt-container">
-    ${clone.innerHTML}
-  </div>
-</body>
-</html>`;
-
-    const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.href = url;
-    link.download = `${fileName}.html`;
+    link.href = `/api/cash-collections/${collection.id}/pdf?download=true`;
+    link.download = `${fileName}.pdf`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    URL.revokeObjectURL(url);
   };
 
   return (
