@@ -67,9 +67,9 @@ export default function LoginForm() {
           <div
             className="login-brand-badge"
             style={{
-              backgroundColor: '#000000',
-              border: '1px solid #1E293B',
-              padding: '4px',
+              backgroundColor: '#FFFFFF',
+              border: '1px solid #E2E8F0',
+              padding: '6px',
               width: '64px',
               height: '64px',
               borderRadius: '14px',
@@ -77,12 +77,12 @@ export default function LoginForm() {
             }}
           >
             <img
-              src="/e-GP Tender BD Identity-19.png"
-              alt="eGP Tender BD"
+              src="/e-GP Tender BD Identity-20.png"
+              alt="e-GP Tender BD"
               style={{ width: '100%', height: '100%', objectFit: 'contain' }}
             />
           </div>
-          <h1 className="login-brand-title">eGP Tender BD</h1>
+          <h1 className="login-brand-title">e-GP Tender BD</h1>
           <p className="login-brand-subtitle">
             Enterprise Administrative Portal &amp; Procurement Management
           </p>

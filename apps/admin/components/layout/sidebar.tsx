@@ -89,7 +89,7 @@ export function AdminSidebar({
             />
           </div>
           <div className="sidebar-text-hide" style={{ minWidth: 0 }}>
-            <h2 className="brand-title">eGP Tender BD</h2>
+            <h2 className="brand-title">e-GP Tender BD</h2>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <span className="brand-subtitle">{username}</span>
               {userRole === 'Operator' && (
@@ -281,7 +281,7 @@ export function AdminLayoutWrapper({
               />
             </div>
             <span style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-headline)' }}>
-              eGP Tender BD
+              e-GP Tender BD
             </span>
           </div>
 
