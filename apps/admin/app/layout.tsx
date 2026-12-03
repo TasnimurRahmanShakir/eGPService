@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   icons: {
     icon: '/favicon-badge.png',
     shortcut: '/favicon-badge.png',
-    apple: '/e-GP Tender BD Identity-19.png',
+    apple: '/app-icon-192.png',
   },
 };
 

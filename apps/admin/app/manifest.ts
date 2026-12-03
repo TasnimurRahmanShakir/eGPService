@@ -12,13 +12,13 @@ export default function manifest(): MetadataRoute.Manifest {
     orientation: 'portrait-primary',
     icons: [
       {
-        src: '/e-GP Tender BD Identity-19.png',
+        src: '/app-icon-192.png',
         sizes: '192x192',
         type: 'image/png',
         purpose: 'any',
       },
       {
-        src: '/e-GP Tender BD Identity-19.png',
+        src: '/app-icon-512.png',
         sizes: '512x512',
         type: 'image/png',
         purpose: 'any',
