@@ -20,6 +20,7 @@ export interface ComboboxProps {
   disabled?: boolean;
   options?: ComboboxOption[];
   onOpenFetch?: () => Promise<ComboboxOption[]>;
+  onSearchFetch?: (query: string) => Promise<ComboboxOption[]>;
   allowClear?: boolean;
   helperText?: string;
   id?: string;
@@ -37,6 +38,7 @@ export function Combobox({
   disabled = false,
   options = [],
   onOpenFetch,
+  onSearchFetch,
   allowClear = true,
   helperText,
   id,
@@ -46,6 +48,8 @@ export function Combobox({
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [internalOptions, setInternalOptions] = useState<ComboboxOption[]>(options);
+  const [initialOptions, setInitialOptions] = useState<ComboboxOption[]>(options);
+  const [selectedCache, setSelectedCache] = useState<ComboboxOption | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [hasFetched, setHasFetched] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -135,6 +139,7 @@ export function Combobox({
         try {
           const fetched = await onOpenFetch();
           setInternalOptions(fetched);
+          setInitialOptions(fetched);
           setHasFetched(true);
         } catch (err) {
           console.error('[Combobox] Error fetching options:', err);
@@ -147,12 +152,51 @@ export function Combobox({
     }
   };
 
+  // On-demand server search when onSearchFetch is provided
+  useEffect(() => {
+    if (!isOpen || !onSearchFetch) return;
+
+    const trimmed = search.trim();
+    if (!trimmed) {
+      if (hasFetched) {
+        setInternalOptions(initialOptions);
+      }
+      return;
+    }
+
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setIsLoading(true);
+      try {
+        const fetched = await onSearchFetch(trimmed);
+        if (!cancelled) {
+          setInternalOptions(fetched);
+        }
+      } catch (err) {
+        console.error('[Combobox] Error searching options:', err);
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      }
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [search, isOpen, onSearchFetch, hasFetched, initialOptions]);
+
   const selectedOption = useMemo(() => {
     if (value === null || value === undefined || value === '') return null;
-    return internalOptions.find((opt) => String(opt.value) === String(value)) || null;
-  }, [value, internalOptions]);
+    const found = internalOptions.find((opt) => String(opt.value) === String(value));
+    if (found) return found;
+    if (selectedCache && String(selectedCache.value) === String(value)) return selectedCache;
+    return null;
+  }, [value, internalOptions, selectedCache]);
 
   const filteredOptions = useMemo(() => {
+    if (onSearchFetch) return internalOptions;
     const q = search.toLowerCase().trim();
     if (!q) return internalOptions;
     return internalOptions.filter((opt) => {
@@ -161,9 +205,15 @@ export function Combobox({
       const matchBadge = opt.badge ? opt.badge.toLowerCase().includes(q) : false;
       return matchLabel || matchSub || matchBadge;
     });
-  }, [internalOptions, search]);
+  }, [internalOptions, search, onSearchFetch]);
 
   const handleSelect = (optValue: string | number | null) => {
+    if (optValue === null) {
+      setSelectedCache(null);
+    } else {
+      const chosen = internalOptions.find((opt) => String(opt.value) === String(optValue)) || null;
+      if (chosen) setSelectedCache(chosen);
+    }
     onChange(optValue);
     setIsOpen(false);
     setSearch('');
@@ -199,7 +249,22 @@ export function Combobox({
       <div
         ref={triggerRef}
         id={id}
+        role="combobox"
+        aria-expanded={isOpen}
+        aria-haspopup="listbox"
+        aria-disabled={disabled}
+        tabIndex={disabled ? -1 : 0}
         onClick={handleToggle}
+        onKeyDown={(e) => {
+          if (disabled) return;
+          if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
+            e.preventDefault();
+            if (!isOpen) handleToggle();
+          } else if (e.key === 'Escape' && isOpen) {
+            e.preventDefault();
+            setIsOpen(false);
+          }
+        }}
         style={{
           width: '100%',
           backgroundColor: disabled ? 'var(--disabled-bg, #F1F5F9)' : 'var(--input-bg, #FFFFFF)',
@@ -237,13 +302,17 @@ export function Combobox({
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginLeft: '0.5rem' }}>
           {allowClear && selectedOption && !disabled && (
-            <span
+            <button
+              type="button"
+              aria-label="Clear selection"
               onClick={(e) => {
                 e.stopPropagation();
                 handleSelect(null);
               }}
               title="Clear selection"
               style={{
+                background: 'none',
+                border: 'none',
                 color: '#94a3b8',
                 padding: '2px 4px',
                 borderRadius: '4px',
@@ -253,7 +322,7 @@ export function Combobox({
               }}
             >
               ✕
-            </span>
+            </button>
           )}
 
           <svg

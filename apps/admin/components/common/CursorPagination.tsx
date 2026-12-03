@@ -27,6 +27,7 @@ export function CursorPagination({
 }: CursorPaginationProps) {
   return (
     <div
+      className="cursor-pagination-bar"
       style={{
         display: 'flex',
         alignItems: 'center',
@@ -42,14 +43,14 @@ export function CursorPagination({
         color: '#475569',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-        <span>
+      <div className="cursor-pagination-info" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+        <span style={{ whiteSpace: 'nowrap' }}>
           Showing <strong style={{ color: '#0F172A' }}>{itemCount}</strong> of{' '}
           <strong style={{ color: '#0F172A' }}>{totalCount}</strong> records
         </span>
 
         {onPageSizeChange && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', whiteSpace: 'nowrap' }}>
             <span style={{ fontSize: '0.8125rem', color: '#64748B' }}>Rows per page:</span>
             <select
               value={pageSize}
@@ -73,7 +74,7 @@ export function CursorPagination({
         )}
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+      <div className="cursor-pagination-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
         <button
           onClick={onPrev}
           disabled={!hasPreviousPage || isLoading}

@@ -295,13 +295,13 @@ export function TenderSalesClientView({
             <span className="biz-kpi-icon-badge bg-blue">
               <Briefcase size={18} />
             </span>
-            <span className="biz-kpi-title">TOTAL REVENUE (বিক্রি)</span>
+            <span className="biz-kpi-title">TOTAL REVENUE</span>
           </div>
           <div className="biz-kpi-value text-blue">
             ৳ {formatTk(summary.totalSell)}
           </div>
           <div className="biz-kpi-subtext">
-            <span><strong>{summary.totalCount}</strong> টি ডিল সম্পাদিত</span>
+            <span><strong>{summary.totalCount}</strong> deals completed</span>
           </div>
         </div>
 
@@ -311,7 +311,7 @@ export function TenderSalesClientView({
             <span className="biz-kpi-icon-badge bg-indigo">
               <Package size={18} />
             </span>
-            <span className="biz-kpi-title">TOTAL INVESTMENT (বিনিয়োগ)</span>
+            <span className="biz-kpi-title">TOTAL INVESTMENT</span>
           </div>
           <div className="biz-kpi-value text-indigo">
             ৳ {formatTk(summary.totalInvest)}
@@ -333,7 +333,7 @@ export function TenderSalesClientView({
             ৳ {formatTk(summary.totalCommission)}
           </div>
           <div className="biz-kpi-subtext">
-            <span>বিক্রি − মোট বিনিয়োগ</span>
+            <span>Revenue − Total Investment</span>
           </div>
         </div>
 
@@ -343,13 +343,13 @@ export function TenderSalesClientView({
             <span className={`biz-kpi-icon-badge ${summary.totalDue > 0 ? 'bg-red' : 'bg-emerald'}`}>
               <AlertCircle size={18} />
             </span>
-            <span className="biz-kpi-title">OUTSTANDING DUE (বকেয়া)</span>
+            <span className="biz-kpi-title">OUTSTANDING DUE</span>
           </div>
           <div className={`biz-kpi-value ${summary.totalDue > 0 ? 'text-red' : 'text-default'}`}>
             ৳ {formatTk(summary.totalDue)}
           </div>
           <div className="biz-kpi-subtext">
-            <span>আদায়: <strong>৳ {formatTk(summary.totalPaid)}</strong> {summary.totalSell > 0 ? `(${Math.min(100, Math.round((summary.totalPaid / summary.totalSell) * 100))}%)` : ''}</span>
+            <span>Collected: <strong>৳ {formatTk(summary.totalPaid)}</strong> {summary.totalSell > 0 ? `(${Math.min(100, Math.round((summary.totalPaid / summary.totalSell) * 100))}%)` : ''}</span>
           </div>
         </div>
       </div>

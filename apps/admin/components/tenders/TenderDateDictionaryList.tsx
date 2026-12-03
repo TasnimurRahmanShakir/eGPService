@@ -43,8 +43,10 @@ export function TenderDateDictionaryList({
       const avgTabWidth = 142;
 
       const maxWithoutMore = Math.floor((totalWidth - reservedWithoutMore) / avgTabWidth);
-      if (indexItems.length <= maxWithoutMore) {
-        setVisibleCount(indexItems.length);
+      if (totalWidth < 640) {
+        setVisibleCount(0);
+      } else if (indexItems.length <= maxWithoutMore) {
+        setVisibleCount(Math.max(0, indexItems.length));
       } else {
         const availableForDates = Math.max(0, totalWidth - (reservedWithoutMore + 115));
         setVisibleCount(Math.max(1, Math.floor(availableForDates / avgTabWidth)));
@@ -98,8 +100,10 @@ export function TenderDateDictionaryList({
   return (
     <div
       ref={barRef}
+      className="date-dict-bar"
       style={{
         display: 'flex',
+        flexWrap: 'wrap',
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: '0.5rem',
@@ -108,11 +112,13 @@ export function TenderDateDictionaryList({
         borderRadius: '10px',
         padding: '0.4rem 0.65rem 0 0.65rem',
         width: '100%',
+        boxSizing: 'border-box',
         position: 'relative',
       }}
     >
       {/* Visible Tabs + More Overflow Button */}
       <div
+        className="date-dict-tabs"
         style={{
           display: 'flex',
           alignItems: 'flex-end',
@@ -251,6 +257,7 @@ export function TenderDateDictionaryList({
 
             {isMoreOpen && (
               <div
+                className="date-dict-more-menu"
                 style={{
                   position: 'absolute',
                   top: 'calc(100% + 6px)',
@@ -333,6 +340,7 @@ export function TenderDateDictionaryList({
 
       {/* Compact Custom Date Picker */}
       <div
+        className="date-dict-picker"
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -341,7 +349,8 @@ export function TenderDateDictionaryList({
           flexShrink: 0,
         }}
       >
-        <Calendar size={14} style={{ color: '#64748B' }} />
+        <Calendar size={14} style={{ color: '#64748B', flexShrink: 0 }} />
+        <span className="date-dict-picker-label">Jump to date:</span>
         <input
           id="custom-date-picker"
           type="date"

@@ -54,7 +54,7 @@ export default async function CashCollectionPage({
           Cash Collection &amp; Due Settlement
         </h1>
         <p style={{ fontSize: '0.875rem', color: '#64748B', marginTop: '4px' }}>
-          ক্লায়েন্টদের থেকে সংগৃহীত পেমেন্ট ও এডভান্স রিকভারির ভাউচার হিসাব ও ফিল্টারিং
+          Voucher tracking and filtering for client payments and advance recoveries.
         </p>
       </div>
 

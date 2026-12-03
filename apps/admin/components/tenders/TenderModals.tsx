@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { Button, Modal, Input, Select, Combobox, MoneyDisplay } from '@egp/ui';
+import { AmountInWords } from '@/components/common/AmountInWords';
 import {
   TenderCreateSchema,
   TenderUpdateSchema,
@@ -166,16 +167,19 @@ export function CreateTenderModal({ isOpen, onClose, clients, defaultDate }: Cre
         </div>
 
         <div className="modal-form-grid-even">
-          <Input
-            label="Liquid Assets (৳) (Optional)"
-            type="number"
-            step="any"
-            placeholder="e.g. 20000000"
-            {...register('liquidAssetAmount', {
-              setValueAs: (v) => (!v || v === '' || isNaN(Number(v)) ? null : Number(v)),
-            })}
-            error={errors.liquidAssetAmount?.message}
-          />
+          <div>
+            <Input
+              label="Liquid Assets (৳) (Optional)"
+              type="number"
+              step="any"
+              placeholder="e.g. 20000000"
+              {...register('liquidAssetAmount', {
+                setValueAs: (v) => (!v || v === '' || isNaN(Number(v)) ? null : Number(v)),
+              })}
+              error={errors.liquidAssetAmount?.message}
+            />
+            <AmountInWords value={watch('liquidAssetAmount')} />
+          </div>
           <Input
             label="APP Code (Optional)"
             placeholder="e.g. 127023000"
@@ -217,6 +221,7 @@ export function EditTenderModal({ isOpen, onClose, tender }: EditTenderModalProp
     register,
     handleSubmit,
     reset,
+    watch,
     formState: { errors },
   } = useForm<TenderUpdateInput>({
     resolver: zodResolver(TenderUpdateSchema),
@@ -322,16 +327,19 @@ export function EditTenderModal({ isOpen, onClose, tender }: EditTenderModalProp
         </div>
 
         <div className="modal-form-grid-2">
-          <Input
-            label="Liquid Assets (৳) (Optional)"
-            type="number"
-            step="any"
-            placeholder="e.g. 20000000"
-            {...register('liquidAssetAmount', {
-              setValueAs: (v) => (!v || v === '' || isNaN(Number(v)) ? null : Number(v)),
-            })}
-            error={errors.liquidAssetAmount?.message}
-          />
+          <div>
+            <Input
+              label="Liquid Assets (৳) (Optional)"
+              type="number"
+              step="any"
+              placeholder="e.g. 20000000"
+              {...register('liquidAssetAmount', {
+                setValueAs: (v) => (!v || v === '' || isNaN(Number(v)) ? null : Number(v)),
+              })}
+              error={errors.liquidAssetAmount?.message}
+            />
+            <AmountInWords value={watch('liquidAssetAmount')} />
+          </div>
         </div>
 
         <div className="modal-form-actions">
@@ -471,7 +479,7 @@ function TriStateToggle({ label, value, onChange }: TriStateToggleProps) {
   const isNa = value === null || value === undefined;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', textAlign: 'center' }}>
       <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--foreground, #1F2937)' }}>
         {label}
       </span>
@@ -617,14 +625,14 @@ export function AddTendererModal({ isOpen, onClose, tender, defaultClientId }: A
         mailId: '',
         chargeAmount: 3000,
         lessPercentage: null,
-        liquid1Status: null,
-        liquid2Status: null,
-        liquid3Status: null,
-        jvcaStatus: null,
-        submitStatus: null,
-        fillStatus: null,
-        mapStatus: null,
-        rateStatus: null,
+        liquid1Status: false,
+        liquid2Status: false,
+        liquid3Status: false,
+        jvcaStatus: false,
+        submitStatus: false,
+        fillStatus: false,
+        mapStatus: false,
+        rateStatus: false,
       });
       setServerError(null);
     }
@@ -708,14 +716,17 @@ export function AddTendererModal({ isOpen, onClose, tender, defaultClientId }: A
         </div>
 
         <div className="modal-form-grid-2">
-          <Input
-            label="Service Charge (৳) *"
-            type="number"
-            step="any"
-            placeholder="2000"
-            {...register('chargeAmount', { valueAsNumber: true })}
-            error={errors.chargeAmount?.message}
-          />
+          <div>
+            <Input
+              label="Service Charge (৳) *"
+              type="number"
+              step="any"
+              placeholder="2000"
+              {...register('chargeAmount', { valueAsNumber: true })}
+              error={errors.chargeAmount?.message}
+            />
+            <AmountInWords value={watch('chargeAmount')} />
+          </div>
           <Input
             label="e-GP Mail ID (Optional)"
             placeholder="e.g. tender@company.com"
@@ -729,7 +740,7 @@ export function AddTendererModal({ isOpen, onClose, tender, defaultClientId }: A
           <label style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--foreground, #1F2937)', marginBottom: '0.5rem', display: 'block' }}>
             Liquid Verification Status
           </label>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.85rem', backgroundColor: 'var(--surface-subtle, #F8FAFC)', padding: '0.85rem', borderRadius: '8px', border: '1px solid var(--border, #E2E8F0)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 155px), 1fr))', gap: '0.85rem', backgroundColor: 'var(--surface-subtle, #F8FAFC)', padding: '0.85rem', borderRadius: '8px', border: '1px solid var(--border, #E2E8F0)' }}>
             <TriStateToggle
               label="Liquid 1"
               value={watch('liquid1Status')}
@@ -753,7 +764,7 @@ export function AddTendererModal({ isOpen, onClose, tender, defaultClientId }: A
           <label style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--foreground, #1F2937)', marginBottom: '0.5rem', display: 'block' }}>
             Checklist Status
           </label>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.85rem', backgroundColor: 'var(--surface-subtle, #F8FAFC)', padding: '0.85rem', borderRadius: '8px', border: '1px solid var(--border, #E2E8F0)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 155px), 1fr))', gap: '0.85rem', backgroundColor: 'var(--surface-subtle, #F8FAFC)', padding: '0.85rem', borderRadius: '8px', border: '1px solid var(--border, #E2E8F0)' }}>
             <TriStateToggle
               label="JVCA"
               value={watch('jvcaStatus')}
@@ -837,14 +848,14 @@ export function EditTendererModal({ isOpen, onClose, tenderId, mapping }: EditTe
       passwordStatus: mapping?.passwordStatus || 'OK',
       chargeAmount: mapping?.chargeAmount || 3000,
       lessPercentage: mapping?.lessPercentage ?? null,
-      liquid1Status: mapping?.liquid1Status ?? null,
-      liquid2Status: mapping?.liquid2Status ?? null,
-      liquid3Status: mapping?.liquid3Status ?? null,
-      jvcaStatus: mapping?.jvcaStatus ?? null,
-      submitStatus: mapping?.submitStatus ?? null,
-      fillStatus: mapping?.fillStatus ?? null,
-      mapStatus: mapping?.mapStatus ?? null,
-      rateStatus: mapping?.rateStatus ?? null,
+      liquid1Status: mapping?.liquid1Status ?? false,
+      liquid2Status: mapping?.liquid2Status ?? false,
+      liquid3Status: mapping?.liquid3Status ?? false,
+      jvcaStatus: mapping?.jvcaStatus ?? false,
+      submitStatus: mapping?.submitStatus ?? false,
+      fillStatus: mapping?.fillStatus ?? false,
+      mapStatus: mapping?.mapStatus ?? false,
+      rateStatus: mapping?.rateStatus ?? false,
     },
   });
 
@@ -914,13 +925,16 @@ export function EditTendererModal({ isOpen, onClose, tenderId, mapping }: EditTe
         )}
 
         <div className="modal-form-grid-2">
-          <Input
-            label="Service Charge (৳) *"
-            type="number"
-            step="any"
-            {...register('chargeAmount', { valueAsNumber: true })}
-            error={errors.chargeAmount?.message}
-          />
+          <div>
+            <Input
+              label="Service Charge (৳) *"
+              type="number"
+              step="any"
+              {...register('chargeAmount', { valueAsNumber: true })}
+              error={errors.chargeAmount?.message}
+            />
+            <AmountInWords value={watch('chargeAmount')} />
+          </div>
           <Input
             label="Password Status Override"
             placeholder="OK / NA / Custom note"
@@ -953,7 +967,7 @@ export function EditTendererModal({ isOpen, onClose, tenderId, mapping }: EditTe
           <label style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--foreground, #1F2937)', marginBottom: '0.5rem', display: 'block' }}>
             Liquid Verification Status
           </label>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.85rem', backgroundColor: 'var(--surface-subtle, #F8FAFC)', padding: '0.85rem', borderRadius: '8px', border: '1px solid var(--border, #E2E8F0)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 155px), 1fr))', gap: '0.85rem', backgroundColor: 'var(--surface-subtle, #F8FAFC)', padding: '0.85rem', borderRadius: '8px', border: '1px solid var(--border, #E2E8F0)' }}>
             <TriStateToggle
               label="Liquid 1"
               value={watch('liquid1Status')}
@@ -977,7 +991,7 @@ export function EditTendererModal({ isOpen, onClose, tenderId, mapping }: EditTe
           <label style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--foreground, #1F2937)', marginBottom: '0.5rem', display: 'block' }}>
             Checklist Status
           </label>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.85rem', backgroundColor: 'var(--surface-subtle, #F8FAFC)', padding: '0.85rem', borderRadius: '8px', border: '1px solid var(--border, #E2E8F0)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 155px), 1fr))', gap: '0.85rem', backgroundColor: 'var(--surface-subtle, #F8FAFC)', padding: '0.85rem', borderRadius: '8px', border: '1px solid var(--border, #E2E8F0)' }}>
             <TriStateToggle
               label="JVCA"
               value={watch('jvcaStatus')}
@@ -1165,13 +1179,16 @@ export function RecordPaymentModal({
         </div>
 
         <div className="modal-form-grid-2">
-          <Input
-            label="Payment Amount (৳) *"
-            type="number"
-            step="any"
-            {...register('amountPaid', { valueAsNumber: true })}
-            error={errors.amountPaid?.message}
-          />
+          <div>
+            <Input
+              label="Payment Amount (৳) *"
+              type="number"
+              step="any"
+              {...register('amountPaid', { valueAsNumber: true })}
+              error={errors.amountPaid?.message}
+            />
+            <AmountInWords value={watch('amountPaid')} />
+          </div>
           <Input
             label="Payment Date *"
             type="date"

@@ -99,7 +99,7 @@ export function ClientLedgerModal({ isOpen, onClose, client }: ClientLedgerModal
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
             <h4 style={{ fontSize: '0.875rem', fontWeight: 700, color: '#1E293B', display: 'flex', alignItems: 'center', gap: '6px', margin: 0 }}>
               <FileText size={16} style={{ color: '#0F766E' }} />
-              Transaction Ledger History (খতিয়ান)
+              Transaction Ledger History
             </h4>
             <span style={{ fontSize: '0.75rem', color: '#64748B' }}>
               Total {client.ledgerTransactions?.length || 0} entries
@@ -113,8 +113,8 @@ export function ClientLedgerModal({ isOpen, onClose, client }: ClientLedgerModal
                   <th style={{ padding: '0.625rem 0.75rem', textAlign: 'left', fontWeight: 600, color: '#475569' }}>Date</th>
                   <th style={{ padding: '0.625rem 0.75rem', textAlign: 'left', fontWeight: 600, color: '#475569' }}>Type</th>
                   <th style={{ padding: '0.625rem 0.75rem', textAlign: 'left', fontWeight: 600, color: '#475569' }}>Description</th>
-                  <th style={{ padding: '0.625rem 0.75rem', textAlign: 'right', fontWeight: 600, color: '#BE123C' }}>Debit (চার্জ)</th>
-                  <th style={{ padding: '0.625rem 0.75rem', textAlign: 'right', fontWeight: 600, color: '#047857' }}>Credit (জমা/ছাড়)</th>
+                  <th style={{ padding: '0.625rem 0.75rem', textAlign: 'right', fontWeight: 600, color: '#BE123C' }}>Debit (Charge)</th>
+                  <th style={{ padding: '0.625rem 0.75rem', textAlign: 'right', fontWeight: 600, color: '#047857' }}>Credit (Payment/Discount)</th>
                 </tr>
               </thead>
               <tbody>

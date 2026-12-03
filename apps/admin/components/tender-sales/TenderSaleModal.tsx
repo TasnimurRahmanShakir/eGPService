@@ -13,6 +13,7 @@ import {
 } from '@/app/actions/tenderSaleActions';
 import { parseUtcDate } from '@/lib/date-utils';
 import { toast } from 'sonner';
+import { AmountInWords } from '@/components/common/AmountInWords';
 import {
   FileText,
   DollarSign,
@@ -403,6 +404,7 @@ function TenderSaleForm({ saleToEdit, onClose, onSuccess }: TenderSaleFormProps)
                 setValueAs: (v) => (v === '' || v === null || v === undefined ? 0 : Number(v) || 0),
               })}
             />
+            <AmountInWords value={watch('ts')} />
           </div>
 
           <div>
@@ -415,6 +417,7 @@ function TenderSaleForm({ saleToEdit, onClose, onSuccess }: TenderSaleFormProps)
                 setValueAs: (v) => (v === '' || v === null || v === undefined ? 0 : Number(v) || 0),
               })}
             />
+            <AmountInWords value={watch('margin')} />
           </div>
         </div>
       </div>
@@ -455,6 +458,7 @@ function TenderSaleForm({ saleToEdit, onClose, onSuccess }: TenderSaleFormProps)
                 onChange: onInvestComponentsChange,
               })}
             />
+            <AmountInWords value={watch('documentFee')} />
           </div>
 
           <div>
@@ -468,6 +472,7 @@ function TenderSaleForm({ saleToEdit, onClose, onSuccess }: TenderSaleFormProps)
                 onChange: onInvestComponentsChange,
               })}
             />
+            <AmountInWords value={watch('poCommission')} />
           </div>
 
           <div>
@@ -481,6 +486,7 @@ function TenderSaleForm({ saleToEdit, onClose, onSuccess }: TenderSaleFormProps)
                 onChange: onInvestComponentsChange,
               })}
             />
+            <AmountInWords value={watch('cs')} />
           </div>
 
           <div>
@@ -494,6 +500,7 @@ function TenderSaleForm({ saleToEdit, onClose, onSuccess }: TenderSaleFormProps)
                 onChange: onInvestComponentsChange,
               })}
             />
+            <AmountInWords value={watch('pg')} />
           </div>
         </div>
 
@@ -519,6 +526,7 @@ function TenderSaleForm({ saleToEdit, onClose, onSuccess }: TenderSaleFormProps)
                 onChange: onSellChange,
               })}
             />
+            <AmountInWords value={watchSell} />
             {errors.sell && (
               <span className="saas-field-error">{errors.sell.message}</span>
             )}

@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState, useOptimistic, useMemo, useTransition } from 'react';
-import { Plus, Search, X, Calendar as CalendarIcon, RefreshCw } from 'lucide-react';
-import { Button, MoneyDisplay } from '@egp/ui';
+import { Plus, Search, X, Calendar as CalendarIcon, RefreshCw, AlertTriangle } from 'lucide-react';
+import { Button, Modal, MoneyDisplay } from '@egp/ui';
 import type { TenderDto, ClientDto, TendererDto, TendererMappingDto, TenderClosingIndexDto } from '@egp/api-client';
 import { toast } from 'sonner';
 import {
@@ -52,8 +52,15 @@ export function TendersClientView({
     tenderId: number;
     mapping: TendererMappingDto;
   } | null>(null);
+  const [confirmRemoval, setConfirmRemoval] = useState<
+    | { type: 'client'; tenderId: number; clientId: number; name: string }
+    | { type: 'tenderer'; tenderId: number; tendererId: number; name: string; clientId?: number }
+    | null
+  >(null);
+  const [isRemoving, setIsRemoving] = useState(false);
 
-  const [isPending, startTransition] = useTransition();
+  const [isSwitchingDate, startDateTransition] = useTransition();
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   const optimisticTenders = tenders;
 
@@ -62,22 +69,25 @@ export function TendersClientView({
   // On-demand fetch when user clicks a date in the dictionary index
   const handleSelectDate = (date: string | null) => {
     setSelectedDate(date);
-    startTransition(async () => {
+    startDateTransition(async () => {
       const data = await fetchTendersByDateAction(date ?? undefined, getBrowserTzOffset());
       setTenders(data);
     });
   };
 
-  // Refresh both current list and the 30-day index on modifications
-  const refreshData = () => {
-    startTransition(async () => {
+  // Refresh both current list and the 30-day index in the background without unmounting the matrix
+  const refreshData = async () => {
+    setIsRefreshing(true);
+    try {
       const [newIndex, newTenders] = await Promise.all([
         fetchTenderClosingIndexAction(30, getBrowserTzOffset()),
         fetchTendersByDateAction(selectedDate ?? undefined, getBrowserTzOffset()),
       ]);
       setClosingIndex(newIndex);
       setTenders(newTenders);
-    });
+    } finally {
+      setIsRefreshing(false);
+    }
   };
 
   const filtered = useMemo(() => {
@@ -123,23 +133,7 @@ export function TendersClientView({
 
 
   const handleRemoveClient = (tenderId: number, clientId: number, clientName: string) => {
-    if (
-      !window.confirm(
-        `Are you sure you want to remove client "${clientName}" from this tender? Any mapped license charges will be reversed from the client balance.`
-      )
-    ) {
-      return;
-    }
-
-    startTransition(async () => {
-      const res = await removeClientFromTenderAction(tenderId, clientId);
-      if (res.success) {
-        toast.success(res.message || 'Client removed successfully.');
-        refreshData();
-      } else {
-        toast.error(res.message || 'Failed to remove client.');
-      }
-    });
+    setConfirmRemoval({ type: 'client', tenderId, clientId, name: clientName });
   };
 
   const handleRemoveTenderer = (
@@ -148,23 +142,61 @@ export function TendersClientView({
     tendererName: string,
     clientId?: number
   ) => {
-    if (
-      !window.confirm(
-        `Are you sure you want to remove license "${tendererName}" from this tender? The charge will be reversed from the client balance.`
-      )
-    ) {
-      return;
-    }
+    setConfirmRemoval({ type: 'tenderer', tenderId, tendererId, name: tendererName, clientId });
+  };
 
-    startTransition(async () => {
-      const res = await removeTendererAction(tenderId, tendererId, clientId);
-      if (res.success) {
-        toast.success(res.message || 'License removed successfully.');
-        refreshData();
+  const executeConfirmRemoval = async () => {
+    if (!confirmRemoval || isRemoving) return;
+    setIsRemoving(true);
+
+    try {
+      if (confirmRemoval.type === 'client') {
+        const { tenderId, clientId } = confirmRemoval;
+        const res = await removeClientFromTenderAction(tenderId, clientId);
+        if (res.success) {
+          toast.success(res.message || 'Client removed successfully.');
+          setTenders((prev) =>
+            prev.map((t) =>
+              t.id === tenderId
+                ? {
+                    ...t,
+                    clients: (t.clients || []).filter((c) => c.clientId !== clientId),
+                    tenderers: (t.tenderers || []).filter((m) => m.clientId !== clientId),
+                  }
+                : t
+            )
+          );
+          setConfirmRemoval(null);
+          void refreshData();
+        } else {
+          toast.error(res.message || 'Failed to remove client.');
+        }
       } else {
-        toast.error(res.message || 'Failed to remove license.');
+        const { tenderId, tendererId, clientId } = confirmRemoval;
+        const res = await removeTendererAction(tenderId, tendererId, clientId);
+        if (res.success) {
+          toast.success(res.message || 'License removed successfully.');
+          setTenders((prev) =>
+            prev.map((t) =>
+              t.id === tenderId
+                ? {
+                    ...t,
+                    tenderers: (t.tenderers || []).filter(
+                      (m) => !(m.tendererId === tendererId && (clientId == null || m.clientId === clientId))
+                    ),
+                  }
+                : t
+            )
+          );
+          setConfirmRemoval(null);
+          void refreshData();
+        } else {
+          toast.error(res.message || 'Failed to remove license.');
+        }
       }
-    });
+    } finally {
+      setIsRemoving(false);
+    }
   };
 
   return (
@@ -237,10 +269,10 @@ export function TendersClientView({
             </div>
 
             <div style={{ fontSize: '0.8125rem', color: '#64748B' }}>
-              {isPending ? (
+              {isSwitchingDate || isRefreshing ? (
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                   <RefreshCw size={13} style={{ animation: 'spin 1s linear infinite' }} />
-                  Loading tenders for this date...
+                  {isSwitchingDate ? 'Loading tenders for this date...' : 'Syncing updates...'}
                 </span>
               ) : (
                 <span>
@@ -359,11 +391,11 @@ export function TendersClientView({
           indexItems={closingIndex}
           selectedDate={selectedDate}
           onSelectDate={handleSelectDate}
-          isLoading={isPending}
+          isLoading={isSwitchingDate}
         />
 
         {/* Table View or Smooth Loading Skeleton */}
-        {isPending ? (
+        {isSwitchingDate ? (
           <div
             style={{
               padding: '4rem 2rem',
@@ -455,6 +487,71 @@ export function TendersClientView({
             mapping={editingTenderer.mapping}
           />
         )}
+
+        <Modal
+          isOpen={!!confirmRemoval}
+          onClose={() => {
+            if (!isRemoving) setConfirmRemoval(null);
+          }}
+          closeOnBackdropClick={!isRemoving}
+          title={
+            confirmRemoval?.type === 'client'
+              ? 'Remove Client from Tender'
+              : 'Remove License from Tender'
+          }
+          maxWidth="440px"
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: '0.75rem',
+                padding: '0.85rem 1rem',
+                backgroundColor: '#FFF1F2',
+                border: '1px solid #FECDD3',
+                borderRadius: '10px',
+                color: '#881337',
+              }}
+            >
+              <AlertTriangle size={20} style={{ color: '#E11D48', flexShrink: 0, marginTop: '2px' }} />
+              <div style={{ fontSize: '0.875rem', lineHeight: 1.5 }}>
+                {confirmRemoval?.type === 'client' ? (
+                  <>
+                    Are you sure you want to remove client{' '}
+                    <strong>&ldquo;{confirmRemoval.name}&rdquo;</strong> from this tender? Any
+                    mapped license charges will be reversed from the client balance.
+                  </>
+                ) : (
+                  <>
+                    Are you sure you want to remove license{' '}
+                    <strong>&ldquo;{confirmRemoval?.name}&rdquo;</strong> from this tender? The
+                    charge will be reversed from the client balance.
+                  </>
+                )}
+              </div>
+            </div>
+
+            <div className="modal-form-actions">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setConfirmRemoval(null)}
+                disabled={isRemoving}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant="danger"
+                onClick={executeConfirmRemoval}
+                isLoading={isRemoving}
+              >
+                {confirmRemoval?.type === 'client' ? 'Remove Client' : 'Remove License'}
+              </Button>
+            </div>
+          </div>
+        </Modal>
 
       </div>
     </div>

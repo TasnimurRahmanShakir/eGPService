@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useState, useTransition, useMemo } from 'react';
-import { Button, Modal, Input, Select } from '@egp/ui';
-import { AlertCircle, CheckCircle2, Receipt, ShieldAlert, UserCheck } from 'lucide-react';
+import { Button, Modal, Input, Select, Combobox } from '@egp/ui';
+import { AlertCircle, CheckCircle2, ShieldAlert } from 'lucide-react';
 import type { ClientDto } from '@egp/api-client';
 import { createCashCollectionAction } from '@/app/actions/cashCollectionActions';
 import { toast } from 'sonner';
+import { AmountInWords } from '@/components/common/AmountInWords';
 
 interface CollectCashModalProps {
   isOpen: boolean;
@@ -171,51 +172,23 @@ export function CollectCashModal({
           </div>
         )}
 
-        {/* 1. Voucher ID Notice */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '0.625rem 0.875rem',
-            backgroundColor: '#F8FAFC',
-            border: '1px solid #E2E8F0',
-            borderRadius: '8px',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <Receipt size={16} style={{ color: '#4F46E5' }} />
-            <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#334155' }}>
-              Voucher ID / রসিদ নম্বর
-            </span>
-          </div>
-          <span
-            style={{
-              fontSize: '0.75rem',
-              fontWeight: 700,
-              color: '#4F46E5',
-              backgroundColor: '#EEF2FF',
-              padding: '3px 8px',
-              borderRadius: '4px',
-            }}
-          >
-            ⚡ Auto Generated on Save by Backend
-          </span>
-        </div>
-
-        {/* 2. Client Selection (Combo Box) */}
+        {/* 1. Client Selection (Multi-line Combobox) */}
         <div>
-          <Select
-            label="Client / ক্লায়েন্ট নির্বাচন *"
-            value={selectedClientId}
-            onChange={handleClientChange}
-            options={[
-              { value: '', label: '-- Select Client --' },
-              ...clients.map((c) => ({
-                value: c.id,
-                label: `${c.name} ${c.phone ? `(${c.phone})` : ''} — Due: ৳${c.currentDue.toLocaleString()}`,
-              })),
-            ]}
+          <Combobox
+            label="Select Client *"
+            placeholder="-- Select Client --"
+            searchPlaceholder="Search client by name or phone..."
+            value={selectedClientId || null}
+            onChange={(val) => {
+              setSelectedClientId(val ? Number(val) : '');
+              setServerError(null);
+            }}
+            options={clients.map((c) => ({
+              value: c.id,
+              label: c.name,
+              subLabel: c.phone || undefined,
+              badge: `Due: ৳${c.currentDue.toLocaleString()}`,
+            }))}
           />
         </div>
 
@@ -268,14 +241,14 @@ export function CollectCashModal({
         )}
 
         {/* 4. Payment Amount & Discount */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+        <div className="modal-form-grid-even" style={{ alignItems: 'start' }}>
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-              <label style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#334155' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.35rem', marginBottom: '0.25rem', minHeight: '1.25rem' }}>
+              <label style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#334155', whiteSpace: 'nowrap' }}>
                 Collection Amount (৳) *
               </label>
               {selectedClient && currentDue > 0 && (
-                <span style={{ fontSize: '0.7rem', color: '#64748B' }}>
+                <span style={{ fontSize: '0.7rem', color: '#64748B', whiteSpace: 'nowrap' }}>
                   Max: ৳{currentDue.toLocaleString()}
                 </span>
               )}
@@ -299,14 +272,18 @@ export function CollectCashModal({
                 fontWeight: 600,
                 outline: 'none',
                 backgroundColor: currentDue <= 0 ? '#F1F5F9' : '#FFFFFF',
+                boxSizing: 'border-box',
               }}
             />
+            <AmountInWords value={amount} />
           </div>
 
           <div>
-            <label style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '0.25rem' }}>
-              Discount / ছাড় (৳)
-            </label>
+            <div style={{ display: 'flex', alignItems: 'center', marginBottom: '0.25rem', minHeight: '1.25rem' }}>
+              <label style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#334155', whiteSpace: 'nowrap' }}>
+                Discount (৳)
+              </label>
+            </div>
             <input
               type="number"
               min="0"
@@ -328,6 +305,7 @@ export function CollectCashModal({
                 backgroundColor: currentDue <= 0 ? '#F1F5F9' : '#FFFFFF',
               }}
             />
+            <AmountInWords value={discountAmount} />
           </div>
         </div>
 
@@ -377,17 +355,17 @@ export function CollectCashModal({
         {/* 5. Payment Method Selection */}
         <div>
           <Select
-            label="Payment Method / মাধ্যম *"
+            label="Payment Method *"
             value={paymentMethod}
             onChange={handlePaymentMethodChange}
             options={[
-              { value: 'Cash', label: 'Cash (নগদ)' },
-              { value: 'bKash', label: 'bKash (বিকাশ)' },
-              { value: 'Nagad', label: 'Nagad (নগদ MFS)' },
-              { value: 'Rocket', label: 'Rocket (রকেট)' },
-              { value: 'Bank Transfer', label: 'Bank Transfer / Deposit (ব্যাংক ট্রান্সফার)' },
-              { value: 'Cheque', label: 'Cheque (চেক)' },
-              { value: 'Others', label: 'Others (অন্যান্য)' },
+              { value: 'Cash', label: 'Cash' },
+              { value: 'bKash', label: 'bKash' },
+              { value: 'Nagad', label: 'Nagad' },
+              { value: 'Rocket', label: 'Rocket' },
+              { value: 'Bank Transfer', label: 'Bank Transfer / Deposit' },
+              { value: 'Cheque', label: 'Cheque' },
+              { value: 'Others', label: 'Others' },
             ]}
           />
         </div>
@@ -396,7 +374,7 @@ export function CollectCashModal({
         {(paymentMethod === 'bKash' || paymentMethod === 'Nagad' || paymentMethod === 'Rocket') && (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', padding: '0.75rem', backgroundColor: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
             <Input
-              label="Sender Mobile No / প্রেরক নম্বর"
+              label="Sender Mobile No."
               placeholder="e.g. 017xxxxxxxx"
               value={senderPhone}
               onChange={(e) => setSenderPhone(e.target.value)}
@@ -484,54 +462,29 @@ export function CollectCashModal({
           </div>
         )}
 
-        {/* 7. Date & Officer Info */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-          <div>
-            <label style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '0.25rem' }}>
-              Collection Date *
-            </label>
-            <input
-              type="date"
-              value={collectionDate}
-              onChange={(e) => setCollectionDate(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '0.5rem 0.75rem',
-                borderRadius: '6px',
-                border: '1px solid #CBD5E1',
-                fontSize: '0.875rem',
-                color: '#0F172A',
-              }}
-            />
-          </div>
-
-          <div>
-            <label style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '0.25rem' }}>
-              Officer / আদায়কারী কর্মকর্তা
-            </label>
-            <div
-              style={{
-                padding: '0.5rem 0.75rem',
-                borderRadius: '6px',
-                border: '1px solid #E2E8F0',
-                backgroundColor: '#F8FAFC',
-                fontSize: '0.8125rem',
-                color: '#475569',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                height: '38px',
-              }}
-            >
-              <UserCheck size={14} style={{ color: '#059669' }} />
-              <span>Auto-assigned from active session</span>
-            </div>
-          </div>
+        {/* 7. Collection Date */}
+        <div>
+          <label style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '0.25rem' }}>
+            Collection Date *
+          </label>
+          <input
+            type="date"
+            value={collectionDate}
+            onChange={(e) => setCollectionDate(e.target.value)}
+            style={{
+              width: '100%',
+              padding: '0.5rem 0.75rem',
+              borderRadius: '6px',
+              border: '1px solid #CBD5E1',
+              fontSize: '0.875rem',
+              color: '#0F172A',
+            }}
+          />
         </div>
 
         {/* 8. Remarks */}
         <Input
-          label="Remarks / মন্তব্য"
+          label="Remarks"
           placeholder="Optional notes or settlement details..."
           value={remarks}
           onChange={(e) => setRemarks(e.target.value)}

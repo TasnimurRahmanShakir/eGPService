@@ -194,8 +194,7 @@ export function AuditLogsClientView({ initialLogs }: { initialLogs: AuditLogDto[
             e.currentTarget.style.backgroundColor = '#FFFFFF';
           }}
         >
-          <Eye size={13} />
-          Inspect
+          <Eye size={14} />
         </button>
       ),
     },

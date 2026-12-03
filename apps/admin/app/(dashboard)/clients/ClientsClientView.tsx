@@ -140,10 +140,16 @@ export function ClientsClientView({ initialData, userRole = 'SuperAdmin' }: Clie
         }
         const isAdvance = c.openingBalanceType === 0;
         return (
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-            <Badge variant={isAdvance ? 'emerald' : 'rose'} size="sm">
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+            <span
+              style={{
+                fontSize: '0.75rem',
+                fontWeight: 700,
+                color: isAdvance ? '#047857' : '#BE123C',
+              }}
+            >
               {isAdvance ? 'Advance' : 'Due'}
-            </Badge>
+            </span>
             <MoneyDisplay
               amount={c.openingBalance}
               type={isAdvance ? 'advance' : 'due'}
@@ -204,7 +210,7 @@ export function ClientsClientView({ initialData, userRole = 'SuperAdmin' }: Clie
         c.currentDue > 0 ? (
           <MoneyDisplay amount={c.currentDue} type="due" size="sm" />
         ) : (
-          <Badge variant="emerald" size="sm">Clear</Badge>
+          <span style={{ fontWeight: 700, color: '#059669', fontSize: '0.825rem' }}>Clear</span>
         )
       ),
     },
@@ -216,10 +222,10 @@ export function ClientsClientView({ initialData, userRole = 'SuperAdmin' }: Clie
             ? formatLocalDate(c.solutionValidUptoUtc)
             : null;
           return (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
-              <Badge variant="emerald" dot size="sm">
-                Purchased (Active)
-              </Badge>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.1rem' }}>
+              <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#059669' }}>
+                Purchased
+              </span>
               {validDate && (
                 <span style={{ fontSize: '0.725rem', color: '#64748B' }}>
                   Valid upto {validDate}
@@ -229,9 +235,9 @@ export function ClientsClientView({ initialData, userRole = 'SuperAdmin' }: Clie
           );
         }
         return (
-          <Badge variant="slate" size="sm">
+          <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#64748B' }}>
             Not Purchased
-          </Badge>
+          </span>
         );
       },
     },
@@ -239,12 +245,12 @@ export function ClientsClientView({ initialData, userRole = 'SuperAdmin' }: Clie
       header: 'Actions',
       align: 'right',
       cell: (c) => (
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
           {!isOperator && (
             <Button
               size="sm"
               variant="ghost"
-              icon={<FileText size={14} />}
+              icon={<FileText size={15} />}
               isLoading={loadingLedgerId === c.id}
               onClick={async () => {
                 setLoadingLedgerId(c.id);
@@ -258,29 +264,26 @@ export function ClientsClientView({ initialData, userRole = 'SuperAdmin' }: Clie
                 }
               }}
               title="View Ledger Statement"
-            >
-              Ledger
-            </Button>
+              aria-label="View Ledger Statement"
+            />
           )}
           <Button
             size="sm"
             variant="ghost"
-            icon={<Pencil size={14} />}
+            icon={<Pencil size={15} />}
             onClick={() => setEditingClient(c)}
             title="Edit Client Information"
-          >
-            Edit
-          </Button>
+            aria-label="Edit Client Information"
+          />
           {!isOperator && (
             <Button
               size="sm"
               variant="outline"
-              icon={<Sparkles size={14} />}
+              icon={<Sparkles size={15} />}
               onClick={() => {}}
-              title="Solution (Disabled)"
-            >
-              {c.hasPurchasedSolution ? 'Renew Solution' : 'Add Solution'}
-            </Button>
+              title={c.hasPurchasedSolution ? 'Renew Solution' : 'Add Solution'}
+              aria-label={c.hasPurchasedSolution ? 'Renew Solution' : 'Add Solution'}
+            />
           )}
         </div>
       ),
@@ -296,42 +299,42 @@ export function ClientsClientView({ initialData, userRole = 'SuperAdmin' }: Clie
     <>
       {/* Metric Cards */}
       <div className="kpi-cards-grid">
-        <div style={{ padding: '1.25rem', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
-          <span style={{ fontSize: '0.875rem', color: '#64748B', fontWeight: 500 }}>Total Registered Clients</span>
-          <div style={{ fontSize: '1.75rem', fontWeight: 700, color: '#1F2937', marginTop: '0.25rem', fontVariantNumeric: 'tabular-nums' }}>{totalClients}</div>
-          <div style={{ fontSize: '0.75rem', color: '#047857', marginTop: '0.25rem', fontWeight: 500 }}>
+        <div style={{ padding: '0.7rem 0.95rem', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
+          <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600 }}>Total Registered Clients</span>
+          <div style={{ fontSize: '1.25rem', fontWeight: 700, color: '#1F2937', marginTop: '0.15rem', fontVariantNumeric: 'tabular-nums' }}>{totalClients}</div>
+          <div style={{ fontSize: '0.7rem', color: '#047857', marginTop: '0.1rem', fontWeight: 500 }}>
             {purchasedCount} active solution subscriptions
           </div>
         </div>
 
         {!isOperator && (
           <>
-            <div style={{ padding: '1.25rem', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
-              <span style={{ fontSize: '0.875rem', color: '#64748B', fontWeight: 500 }}>Total Payments</span>
-              <div style={{ marginTop: '0.25rem' }}>
-                <MoneyDisplay amount={totalPaymentSum} type="advance" size="lg" />
+            <div style={{ padding: '0.7rem 0.95rem', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
+              <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600 }}>Total Payments</span>
+              <div style={{ marginTop: '0.15rem' }}>
+                <MoneyDisplay amount={totalPaymentSum} type="advance" size="md" />
               </div>
-              <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '0.25rem' }}>
+              <div style={{ fontSize: '0.7rem', color: '#64748B', marginTop: '0.1rem' }}>
                 Total cash collected from clients
               </div>
             </div>
 
-            <div style={{ padding: '1.25rem', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
-              <span style={{ fontSize: '0.875rem', color: '#64748B', fontWeight: 500 }}>Total Available Advance</span>
-              <div style={{ marginTop: '0.25rem' }}>
-                <MoneyDisplay amount={totalAdvanceSum} type="advance" size="lg" />
+            <div style={{ padding: '0.7rem 0.95rem', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
+              <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600 }}>Total Available Advance</span>
+              <div style={{ marginTop: '0.15rem' }}>
+                <MoneyDisplay amount={totalAdvanceSum} type="advance" size="md" />
               </div>
-              <div style={{ fontSize: '0.75rem', color: '#047857', marginTop: '0.25rem', fontWeight: 500 }}>
+              <div style={{ fontSize: '0.7rem', color: '#047857', marginTop: '0.1rem', fontWeight: 500 }}>
                 Remaining advance credit available
               </div>
             </div>
 
-            <div style={{ padding: '1.25rem', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
-              <span style={{ fontSize: '0.875rem', color: '#64748B', fontWeight: 500 }}>Total Outstanding Due</span>
-              <div style={{ marginTop: '0.25rem' }}>
-                <MoneyDisplay amount={totalDueSum} type="due" size="lg" />
+            <div style={{ padding: '0.7rem 0.95rem', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
+              <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600 }}>Total Outstanding Due</span>
+              <div style={{ marginTop: '0.15rem' }}>
+                <MoneyDisplay amount={totalDueSum} type="due" size="md" />
               </div>
-              <div style={{ fontSize: '0.75rem', color: '#BE123C', marginTop: '0.25rem', fontWeight: 500 }}>
+              <div style={{ fontSize: '0.7rem', color: '#BE123C', marginTop: '0.1rem', fontWeight: 500 }}>
                 Accumulated due across all clients
               </div>
             </div>

@@ -115,13 +115,22 @@ export async function addSubscriptionAction(formData: unknown): Promise<ActionRe
   }
 }
 
-export async function fetchClientOptionsAction() {
+export async function fetchClientOptionsAction(search?: string, pageSize = 20) {
   try {
-    const res = await apiClient.clients.getAll({ pageSize: 100 });
+    const res = await apiClient.clients.getAll(
+      { search: search?.trim() || undefined, pageSize },
+      { cache: 'no-store' }
+    );
     return (res.items || []).map((c: ClientDto) => ({
       value: c.id,
       label: c.name,
-      subLabel: `Phone: ${c.phone || 'N/A'} | Adv: ৳${(c.currentAdvance || 0).toLocaleString()} | Due: ৳${(c.currentDue || 0).toLocaleString()}`,
+      subLabel: c.phone || undefined,
+      badge:
+        c.currentDue > 0
+          ? `Due: ৳${c.currentDue.toLocaleString()}`
+          : c.currentAdvance > 0
+            ? `Adv: ৳${c.currentAdvance.toLocaleString()}`
+            : undefined,
     }));
   } catch (error) {
     console.error('Failed to fetch clients:', error);

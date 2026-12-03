@@ -396,15 +396,15 @@ export function CashCollectionClientView({
             icon={<Receipt size={14} />}
             onClick={() => openReceiptPdf(c.id, false)}
             title="View Money Receipt PDF"
-          >
-            PDF
-          </Button>
+            aria-label="View Money Receipt PDF"
+          />
           <Button
             size="sm"
             variant="secondary"
             icon={<Download size={14} />}
             onClick={() => openReceiptPdf(c.id, true)}
             title="Download Money Receipt PDF"
+            aria-label="Download Money Receipt PDF"
           />
         </div>
       ),
@@ -481,37 +481,42 @@ export function CashCollectionClientView({
       </div>
 
       {/* Filter & Action Bar */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-          {/* Method Filter Buttons */}
-          <div style={{ display: 'flex', gap: '0.35rem', backgroundColor: '#F1F5F9', padding: '4px', borderRadius: '8px' }}>
+      <div className="cash-filter-action-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <div className="cash-method-filter-group" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <label htmlFor="cash-method-filter" style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#475569', whiteSpace: 'nowrap' }}>
+            Payment Method:
+          </label>
+          <select
+            id="cash-method-filter"
+            value={selectedMethod}
+            onChange={(e) => setSelectedMethod(e.target.value)}
+            style={{
+              minWidth: '170px',
+              height: '38px',
+              padding: '0 0.75rem',
+              borderRadius: '8px',
+              border: '1px solid #CBD5E1',
+              backgroundColor: '#FFFFFF',
+              color: '#0F172A',
+              fontSize: '0.875rem',
+              fontWeight: 500,
+              cursor: 'pointer',
+              outline: 'none',
+            }}
+          >
             {PAYMENT_METHODS.map((method) => (
-              <button
-                key={method}
-                onClick={() => setSelectedMethod(method)}
-                style={{
-                  padding: '5px 12px',
-                  borderRadius: '6px',
-                  fontSize: '0.8125rem',
-                  fontWeight: selectedMethod === method ? 600 : 500,
-                  backgroundColor: selectedMethod === method ? '#FFFFFF' : 'transparent',
-                  color: selectedMethod === method ? '#0F172A' : '#64748B',
-                  border: 'none',
-                  boxShadow: selectedMethod === method ? '0 1px 2px rgba(0,0,0,0.06)' : 'none',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                {method}
-              </button>
+              <option key={method} value={method}>
+                {method === 'All' ? 'All Methods' : method}
+              </option>
             ))}
-          </div>
+          </select>
         </div>
 
         <Button
           variant="primary"
           icon={<Plus size={16} />}
           onClick={() => setIsCollectOpen(true)}
+          className="cash-receive-btn"
           style={{ backgroundColor: '#047857' }}
         >
           Receive Cash Collection

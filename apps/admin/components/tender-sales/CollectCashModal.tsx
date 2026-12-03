@@ -5,6 +5,7 @@ import { Button, Modal, Input } from '@egp/ui';
 import type { TenderSaleDto } from '@egp/api-client';
 import { collectTenderSaleCashAction } from '@/app/actions/tenderSaleActions';
 import { toast } from 'sonner';
+import { AmountInWords } from '@/components/common/AmountInWords';
 
 interface CollectCashModalProps {
   isOpen: boolean;
@@ -166,6 +167,7 @@ function CollectCashForm({ sale, onClose, onSuccess }: CollectCashFormProps) {
             placeholder="0"
             required
           />
+          <AmountInWords value={amount} />
         </div>
 
         <div>
@@ -180,6 +182,7 @@ function CollectCashForm({ sale, onClose, onSuccess }: CollectCashFormProps) {
             onChange={(e) => setDiscount(Number(e.target.value) || 0)}
             placeholder="0"
           />
+          <AmountInWords value={discount} />
         </div>
       </div>
 

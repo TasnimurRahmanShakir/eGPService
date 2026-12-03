@@ -1,5 +1,5 @@
 import React, { Suspense } from 'react';
-import type { ClientDto, InvoiceDto, CursorPagedResult } from '@egp/api-client';
+import type { InvoiceDto, CursorPagedResult } from '@egp/api-client';
 import { InvoicesClientView } from './InvoicesClientView';
 import { requireAdminRole } from '@/lib/auth-guard';
 import { getAuthorizedApiClient } from '@/lib/api';
@@ -22,24 +22,29 @@ export default async function InvoicesPage({
   const clientId = sp.clientId ? Number(sp.clientId) : undefined;
   const search = typeof sp.search === 'string' ? sp.search : undefined;
 
-  const [clientsResult, invoicesResult] = await Promise.all([
-    api.clients.getAll({ pageSize: 100 }, { next: { tags: ['clients'] } }).catch(() => ({ items: [] as ClientDto[] } as CursorPagedResult<ClientDto>)),
-    api.invoices.getAll({
-      clientId,
-      invoiceType,
-      status,
-      search,
-      cursor,
-      pageSize
-    }, { cache: 'no-store' }).catch(() => ({
-      items: [] as InvoiceDto[],
-      nextCursor: null,
-      prevCursor: null,
-      hasNextPage: false,
-      hasPreviousPage: false,
-      totalCount: 0
-    } as CursorPagedResult<InvoiceDto>)),
-  ]);
+  const invoicesResult = await api.invoices
+    .getAll(
+      {
+        clientId,
+        invoiceType,
+        status,
+        search,
+        cursor,
+        pageSize,
+      },
+      { cache: 'no-store' }
+    )
+    .catch(
+      () =>
+        ({
+          items: [] as InvoiceDto[],
+          nextCursor: null,
+          prevCursor: null,
+          hasNextPage: false,
+          hasPreviousPage: false,
+          totalCount: 0,
+        }) as CursorPagedResult<InvoiceDto>
+    );
 
   return (
     <div className="admin-page-container">
@@ -49,12 +54,12 @@ export default async function InvoicesPage({
           Client Invoices &amp; Billing
         </h1>
         <p style={{ fontSize: '0.875rem', color: '#64748B', marginTop: '4px' }}>
-          টেন্ডার প্রতি লাইসেন্স চার্জ ও ওপেনিং ব্যালেন্সের স্বয়ংক্রিয় ইনভয়েস ট্র্যাকিং ও প্রিন্ট
+          Automated invoice tracking and printing for tender license charges and opening balances.
         </p>
       </div>
 
       <Suspense fallback={<div style={{ color: '#94a3b8', padding: '2rem' }}>Loading invoices...</div>}>
-        <InvoicesClientView clients={clientsResult.items} initialData={invoicesResult} />
+        <InvoicesClientView initialData={invoicesResult} />
       </Suspense>
     </div>
   );

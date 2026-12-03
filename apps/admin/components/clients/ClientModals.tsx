@@ -16,6 +16,7 @@ import {
 import type { ClientDto } from '@egp/api-client';
 import { createClientAction, updateClientAction, addSubscriptionAction } from '../../app/actions/clientActions';
 import { localInputToUtcIso } from '@/lib/date-utils';
+import { AmountInWords } from '@/components/common/AmountInWords';
 
 interface CreateClientModalProps {
   isOpen: boolean;
@@ -30,6 +31,7 @@ export function CreateClientModal({ isOpen, onClose }: CreateClientModalProps) {
     register,
     handleSubmit,
     reset,
+    watch,
     formState: { errors },
   } = useForm<ClientCreateInput>({
     resolver: zodResolver(ClientCreateSchema),
@@ -87,19 +89,22 @@ export function CreateClientModal({ isOpen, onClose }: CreateClientModalProps) {
         </div>
 
         <div className="modal-form-grid-2">
-          <Input
-            label="Opening Balance (Amount)"
-            type="number"
-            step="any"
-            placeholder="0.00"
-            {...register('openingBalance', { valueAsNumber: true })}
-            error={errors.openingBalance?.message}
-          />
+          <div>
+            <Input
+              label="Opening Balance (Amount)"
+              type="number"
+              step="any"
+              placeholder="0.00"
+              {...register('openingBalance', { valueAsNumber: true })}
+              error={errors.openingBalance?.message}
+            />
+            <AmountInWords value={watch('openingBalance')} />
+          </div>
           <Select
             label="Balance Type"
             options={[
-              { value: 0, label: 'Advance (জমা)' },
-              { value: 1, label: 'Due (বকেয়া)' },
+              { value: 0, label: 'Advance' },
+              { value: 1, label: 'Due' },
             ]}
             {...register('openingBalanceType', { valueAsNumber: true })}
             error={errors.openingBalanceType?.message}
@@ -135,6 +140,7 @@ export function EditClientModal({ isOpen, onClose, client }: EditClientModalProp
     register,
     handleSubmit,
     reset,
+    watch,
     formState: { errors },
   } = useForm<ClientUpdateInput>({
     resolver: zodResolver(ClientUpdateSchema),
@@ -260,21 +266,24 @@ export function EditClientModal({ isOpen, onClose, client }: EditClientModalProp
           )}
 
           <div className="modal-form-grid-2">
-            <Input
-              label="Opening Balance (Amount)"
-              type="number"
-              step="any"
-              placeholder="0.00"
-              disabled={!canEditOpeningBalance}
-              {...register('openingBalance', { valueAsNumber: true })}
-              error={errors.openingBalance?.message}
-            />
+            <div>
+              <Input
+                label="Opening Balance (Amount)"
+                type="number"
+                step="any"
+                placeholder="0.00"
+                disabled={!canEditOpeningBalance}
+                {...register('openingBalance', { valueAsNumber: true })}
+                error={errors.openingBalance?.message}
+              />
+              <AmountInWords value={watch('openingBalance')} />
+            </div>
             <Select
               label="Balance Type"
               disabled={!canEditOpeningBalance}
               options={[
-                { value: 0, label: 'Advance (জমা)' },
-                { value: 1, label: 'Due (বকেয়া)' },
+                { value: 0, label: 'Advance' },
+                { value: 1, label: 'Due' },
               ]}
               {...register('openingBalanceType', { valueAsNumber: true })}
               error={errors.openingBalanceType?.message}
@@ -316,6 +325,7 @@ export function AddSubscriptionModal({ isOpen, onClose, clientId, clientName }: 
     register,
     handleSubmit,
     reset,
+    watch,
     formState: { errors },
   } = useForm<ClientSubscriptionCreateInput>({
     resolver: zodResolver(ClientSubscriptionCreateSchema),
@@ -385,18 +395,21 @@ export function AddSubscriptionModal({ isOpen, onClose, clientId, clientName }: 
         </div>
 
         <div className="modal-form-grid-2">
-          <Input
-            label="Invoice Amount (৳)"
-            type="number"
-            step="any"
-            {...register('invoiceAmount', { valueAsNumber: true })}
-            error={errors.invoiceAmount?.message}
-          />
+          <div>
+            <Input
+              label="Invoice Amount (৳)"
+              type="number"
+              step="any"
+              {...register('invoiceAmount', { valueAsNumber: true })}
+              error={errors.invoiceAmount?.message}
+            />
+            <AmountInWords value={watch('invoiceAmount')} />
+          </div>
           <Select
             label="Invoice Status"
             options={[
-              { value: 'true', label: 'Paid (পরিশোধিত)' },
-              { value: 'false', label: 'Unpaid (বকেয়া)' },
+              { value: 'true', label: 'Paid' },
+              { value: 'false', label: 'Unpaid' },
             ]}
             {...register('isPaid', {
               setValueAs: (v) => v === 'true' || v === true,

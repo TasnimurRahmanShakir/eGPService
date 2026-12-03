@@ -154,7 +154,15 @@ export function DataTable<T>({
             textAlign: 'left',
             fontSize: '0.875rem',
           }}
-          className={`egp-table ${tableClassName}`}
+          className={`egp-table ${
+            columns.length > 0 &&
+            typeof columns[columns.length - 1]?.header === 'string' &&
+            ['Actions', 'Action', 'Details', 'Receipt'].includes(
+              String(columns[columns.length - 1].header).trim()
+            )
+              ? 'egp-table-sticky-actions'
+              : ''
+          } ${tableClassName}`}
         >
           <thead
             style={{

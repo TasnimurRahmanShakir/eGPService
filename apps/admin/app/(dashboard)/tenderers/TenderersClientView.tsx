@@ -207,6 +207,8 @@ export function TenderersClientView({ initialData }: { initialData: CursorPagedR
               type="button"
               onClick={() => togglePasswordVisibility(t.id)}
               title={isVisible ? 'Hide password' : 'Show password'}
+              aria-label={isVisible ? 'Hide password' : 'Show password'}
+              aria-pressed={isVisible}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -215,7 +217,8 @@ export function TenderersClientView({ initialData }: { initialData: CursorPagedR
                 backgroundColor: '#FFFFFF',
                 color: isVisible ? '#64748B' : '#0F766E',
                 cursor: 'pointer',
-                padding: '3px 6px',
+                padding: '5px 8px',
+                minHeight: '30px',
                 borderRadius: '5px',
                 fontSize: '0.75rem',
                 gap: '3px',
@@ -246,12 +249,11 @@ export function TenderersClientView({ initialData }: { initialData: CursorPagedR
         <Button
           size="sm"
           variant="ghost"
-          icon={<Pencil size={14} />}
+          icon={<Pencil size={15} />}
           onClick={() => setEditingTenderer(t)}
           title="Edit License Information"
-        >
-          Edit
-        </Button>
+          aria-label="Edit License Information"
+        />
       ),
     },
   ];

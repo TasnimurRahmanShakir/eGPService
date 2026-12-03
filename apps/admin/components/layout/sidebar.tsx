@@ -187,6 +187,16 @@ export function AdminLayoutWrapper({
     setIsMobileOpen(false);
   }, [pathname]);
 
+  // Lock body scroll when mobile drawer is open
+  useEffect(() => {
+    if (!isMobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isMobileOpen]);
+
   // Handle escape key to close mobile drawer
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -248,8 +258,25 @@ export function AdminLayoutWrapper({
           </button>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <div className="brand-logo-badge" style={{ width: '28px', height: '28px' }}>
-              <ShieldCheck size={16} />
+            <div
+              style={{
+                width: '32px',
+                height: '28px',
+                borderRadius: '6px',
+                backgroundColor: '#FFFFFF',
+                border: '1px solid #E2E8F0',
+                padding: '2px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                overflow: 'hidden',
+              }}
+            >
+              <img
+                src="/e-GP Tender BD Identity-20.png"
+                alt="eGP Tender BD"
+                style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+              />
             </div>
             <span style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-headline)' }}>
               eGP Tender BD

@@ -59,54 +59,54 @@ export default async function AdminDashboardOverview() {
 
       {/* KPI Cards */}
       <div className="kpi-cards-grid">
-        <div style={{ padding: '1.5rem', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
+        <div style={{ padding: '0.7rem 0.95rem', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.875rem', color: '#64748B', fontWeight: 600 }}>Active Clients</span>
-            <Users size={18} style={{ color: '#0F766E' }} />
+            <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600 }}>Active Clients</span>
+            <Users size={15} style={{ color: '#0F766E' }} />
           </div>
-          <div style={{ fontSize: '2rem', fontWeight: 800, color: '#1F2937', marginTop: '0.5rem', fontVariantNumeric: 'tabular-nums' }}>
+          <div style={{ fontSize: '1.25rem', fontWeight: 700, color: '#1F2937', marginTop: '0.15rem', fontVariantNumeric: 'tabular-nums' }}>
             {totalClients}
           </div>
-          <div style={{ fontSize: '0.75rem', color: '#047857', marginTop: '0.25rem', fontWeight: 500 }}>
+          <div style={{ fontSize: '0.7rem', color: '#047857', marginTop: '0.1rem', fontWeight: 500 }}>
             {solutionSubscribers} software subscribers
           </div>
         </div>
 
-        <div style={{ padding: '1.5rem', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
+        <div style={{ padding: '0.7rem 0.95rem', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.875rem', color: '#64748B', fontWeight: 600 }}>Total Tenders</span>
-            <FileSpreadsheet size={18} style={{ color: '#0F766E' }} />
+            <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600 }}>Total Tenders</span>
+            <FileSpreadsheet size={15} style={{ color: '#0F766E' }} />
           </div>
-          <div style={{ fontSize: '2rem', fontWeight: 800, color: '#1F2937', marginTop: '0.5rem', fontVariantNumeric: 'tabular-nums' }}>
+          <div style={{ fontSize: '1.25rem', fontWeight: 700, color: '#1F2937', marginTop: '0.15rem', fontVariantNumeric: 'tabular-nums' }}>
             {tenders.length}
           </div>
-          <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '0.25rem' }}>
+          <div style={{ fontSize: '0.7rem', color: '#64748B', marginTop: '0.1rem' }}>
             Full spreadsheet matrix records
           </div>
         </div>
 
-        <div style={{ padding: '1.5rem', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
+        <div style={{ padding: '0.7rem 0.95rem', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.875rem', color: '#64748B', fontWeight: 600 }}>Collected Revenue</span>
-            <CreditCard size={18} style={{ color: '#0F766E' }} />
+            <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600 }}>Collected Revenue</span>
+            <CreditCard size={15} style={{ color: '#0F766E' }} />
           </div>
-          <div style={{ marginTop: '0.5rem' }}>
-            <MoneyDisplay amount={totalPayment} type="advance" size="lg" />
+          <div style={{ marginTop: '0.15rem' }}>
+            <MoneyDisplay amount={totalPayment} type="advance" size="md" />
           </div>
-          <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '0.25rem' }}>
+          <div style={{ fontSize: '0.7rem', color: '#64748B', marginTop: '0.1rem' }}>
             Total received across clients
           </div>
         </div>
 
-        <div style={{ padding: '1.5rem', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
+        <div style={{ padding: '0.7rem 0.95rem', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.875rem', color: '#64748B', fontWeight: 600 }}>Total Outstanding Due</span>
-            <AlertCircle size={18} style={{ color: '#BE123C' }} />
+            <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600 }}>Total Outstanding Due</span>
+            <AlertCircle size={15} style={{ color: '#BE123C' }} />
           </div>
-          <div style={{ marginTop: '0.5rem' }}>
-            <MoneyDisplay amount={totalDue} type="due" size="lg" />
+          <div style={{ marginTop: '0.15rem' }}>
+            <MoneyDisplay amount={totalDue} type="due" size="md" />
           </div>
-          <div style={{ fontSize: '0.75rem', color: '#BE123C', marginTop: '0.25rem', fontWeight: 500 }}>
+          <div style={{ fontSize: '0.7rem', color: '#BE123C', marginTop: '0.1rem', fontWeight: 500 }}>
             Receivable across clients
           </div>
         </div>

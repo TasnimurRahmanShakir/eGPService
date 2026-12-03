@@ -16,19 +16,19 @@ import {
   Clock,
   AlertCircle
 } from 'lucide-react';
-import { Button, Badge, DataTable, MoneyDisplay, type Column } from '@egp/ui';
-import { type InvoiceDto, type ClientDto, type CursorPagedResult, InvoiceStatus, InvoiceType } from '@egp/api-client';
+import { Button, Badge, DataTable, MoneyDisplay, Combobox, type Column } from '@egp/ui';
+import { type InvoiceDto, type CursorPagedResult, InvoiceStatus, InvoiceType } from '@egp/api-client';
 import { formatFriendlyDate } from '@/lib/date-utils';
 import { syncInvoicesAction, fetchInvoicesAction } from '@/app/actions/invoiceActions';
+import { fetchClientOptionsAction } from '@/app/actions/clientActions';
 import { CursorPagination } from '@/components/common/CursorPagination';
 import { toast } from 'sonner';
 
 interface InvoicesClientViewProps {
   initialData: CursorPagedResult<InvoiceDto>;
-  clients: ClientDto[];
 }
 
-export function InvoicesClientView({ initialData, clients }: InvoicesClientViewProps) {
+export function InvoicesClientView({ initialData }: InvoicesClientViewProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -378,15 +378,16 @@ export function InvoicesClientView({ initialData, clients }: InvoicesClientViewP
             size="sm"
             onClick={() => handleOpenInvoicePdf(inv.id, false)}
             title="Preview Official PDF"
+            aria-label="Preview Official PDF"
           >
-            <Printer size={14} style={{ marginRight: '4px' }} />
-            PDF
+            <Printer size={14} />
           </Button>
           <Button
             variant="secondary"
             size="sm"
             onClick={() => handleOpenInvoicePdf(inv.id, true)}
             title="Download Official PDF"
+            aria-label="Download Official PDF"
           >
             <Download size={14} />
           </Button>
@@ -445,10 +446,10 @@ export function InvoicesClientView({ initialData, clients }: InvoicesClientViewP
       </div>
 
       {/* Control Bar: Search & Filters */}
-      <div style={{ backgroundColor: '#ffffff', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '1rem', display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center', justifyContent: 'space-between', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center', flex: 1 }}>
+      <div className="invoices-control-bar" style={{ backgroundColor: '#ffffff', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '1rem', display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center', justifyContent: 'space-between', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
+        <div className="invoices-filters-group" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center', flex: 1 }}>
           {/* Search */}
-          <div style={{ position: 'relative', minWidth: '240px', flex: '1 1 240px' }}>
+          <div className="invoices-search-wrap" style={{ position: 'relative', minWidth: '240px', flex: '1 1 240px' }}>
             <Search size={16} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
             <input
               type="text"
@@ -468,6 +469,8 @@ export function InvoicesClientView({ initialData, clients }: InvoicesClientViewP
 
           {/* Type Filter */}
           <select
+            className="invoices-select"
+            aria-label="Filter by invoice type"
             value={selectedType}
             onChange={(e) => setSelectedType(e.target.value)}
             style={{
@@ -487,6 +490,8 @@ export function InvoicesClientView({ initialData, clients }: InvoicesClientViewP
 
           {/* Status Filter */}
           <select
+            className="invoices-select"
+            aria-label="Filter by invoice status"
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value)}
             style={{
@@ -505,36 +510,28 @@ export function InvoicesClientView({ initialData, clients }: InvoicesClientViewP
             <option value={InvoiceStatus.Cancelled}>Cancelled</option>
           </select>
 
-          {/* Client Filter */}
-          <select
-            value={selectedClientId}
-            onChange={(e) => setSelectedClientId(e.target.value)}
-            style={{
-              padding: '8px 12px',
-              fontSize: '0.875rem',
-              border: '1px solid #CBD5E1',
-              borderRadius: '6px',
-              backgroundColor: '#ffffff',
-              color: '#334155',
-              maxWidth: '220px'
-            }}
-          >
-            <option value="ALL">All Clients ({clients.length})</option>
-            {clients.map((c) => (
-              <option key={c.id} value={c.id.toString()}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+          {/* Client Filter (On-Demand Combobox) */}
+          <div className="invoices-select-client" style={{ minWidth: '200px', flex: '0 1 240px' }}>
+            <Combobox
+              placeholder="All Clients"
+              searchPlaceholder="Search client by name or phone..."
+              value={selectedClientId === 'ALL' ? null : Number(selectedClientId)}
+              onChange={(val) => setSelectedClientId(val ? String(val) : 'ALL')}
+              onOpenFetch={() => fetchClientOptionsAction(undefined, 20)}
+              onSearchFetch={(q) => fetchClientOptionsAction(q, 20)}
+              allowClear={true}
+            />
+          </div>
         </div>
 
         {/* Sync Button */}
-        <div>
+        <div className="invoices-sync-wrap">
           <Button
             variant="secondary"
             size="sm"
             onClick={handleSync}
             disabled={isSyncing}
+            style={{ width: '100%' }}
             title="Scan database & sync all tenders, licenses and opening balances into invoices"
           >
             <RefreshCw size={14} style={{ marginRight: '6px', animation: isSyncing ? 'spin 1s linear infinite' : 'none' }} />

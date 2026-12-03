@@ -64,8 +64,21 @@ export default function LoginForm() {
       <div className="login-card-container">
         {/* Brand Header */}
         <div className="login-brand-header">
-          <div className="login-brand-badge">
-            <ShieldCheck size={28} strokeWidth={2.3} />
+          <div
+            className="login-brand-badge"
+            style={{
+              backgroundColor: '#FFFFFF',
+              border: '1px solid #E2E8F0',
+              padding: '6px',
+              width: '72px',
+              height: '54px',
+            }}
+          >
+            <img
+              src="/e-GP Tender BD Identity-20.png"
+              alt="eGP Tender BD"
+              style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+            />
           </div>
           <h1 className="login-brand-title">eGP Tender BD</h1>
           <p className="login-brand-subtitle">
@@ -138,7 +151,7 @@ export default function LoginForm() {
                 onClick={() => setShowPassword(!showPassword)}
                 className="login-password-toggle-btn"
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
-                tabIndex={-1}
+                aria-pressed={showPassword}
               >
                 {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
               </button>

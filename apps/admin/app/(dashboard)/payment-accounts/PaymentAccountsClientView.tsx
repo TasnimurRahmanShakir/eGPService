@@ -233,11 +233,13 @@ export function PaymentAccountsClientView({ initialAccounts }: PaymentAccountsCl
           type="button"
           onClick={() => handleToggleActive(acc)}
           disabled={isPending}
+          aria-pressed={acc.isActive}
           style={{
             background: 'none',
             border: 'none',
             cursor: 'pointer',
-            padding: 0,
+            padding: '4px 6px',
+            minHeight: '30px',
             display: 'inline-flex',
             alignItems: 'center',
             gap: '4px',

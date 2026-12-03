@@ -137,7 +137,7 @@ export function TenderExcelMatrix({
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', width: '100%', minWidth: 0 }}>
       {tenders.map((tender, tIdx) => {
         // Group clients for this tender
         let clientGroups: {
@@ -190,6 +190,7 @@ export function TenderExcelMatrix({
           >
             {/* 1. TENDER MASTER HEADER BANNER */}
             <div
+              className="tender-card-header"
               style={{
                 display: 'flex',
                 justifyContent: 'space-between',
@@ -202,7 +203,7 @@ export function TenderExcelMatrix({
               }}
             >
               {/* Tender Identity & Attributes */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', minWidth: 0, maxWidth: '100%' }}>
                 <span
                   style={{
                     fontSize: '0.75rem',
@@ -244,10 +245,13 @@ export function TenderExcelMatrix({
                     borderRadius: '6px',
                     border: '1px solid #E2E8F0',
                     fontWeight: 500,
+                    maxWidth: '100%',
+                    minWidth: 0,
+                    wordBreak: 'break-word',
                   }}
                   title="Procuring Department"
                 >
-                  <Building2 size={13} style={{ color: '#64748B' }} />
+                  <Building2 size={13} style={{ color: '#64748B', flexShrink: 0 }} />
                   <span>{tender.department}</span>
                 </div>
 
@@ -421,6 +425,7 @@ export function TenderExcelMatrix({
                   >
                     {/* CLIENT HEADER STRIP */}
                     <div
+                      className="tender-client-header"
                       style={{
                         display: 'flex',
                         justifyContent: 'space-between',
@@ -434,7 +439,7 @@ export function TenderExcelMatrix({
                       }}
                     >
                       {/* Client Info */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap', minWidth: 0, maxWidth: '100%' }}>
                         <span
                           style={{
                             fontSize: '0.72rem',
@@ -501,7 +506,7 @@ export function TenderExcelMatrix({
                               cursor: 'pointer',
                             }}
                           >
-                            <Plus size={12} /> + Add License / Tenderer
+                            <Plus size={12} /> Add License
                           </button>
                         )}
 
@@ -743,8 +748,9 @@ export function TenderExcelMatrix({
                                           type="button"
                                           onClick={() => onEditTenderer(tender.id, m)}
                                           title="Edit License Matrix & Settings"
+                                          aria-label="Edit License Matrix & Settings"
                                           style={{
-                                            padding: '3px 7px',
+                                            padding: '4px 7px',
                                             borderRadius: '4px',
                                             border: '1px solid #CBD5E1',
                                             backgroundColor: '#FFFFFF',
@@ -753,10 +759,9 @@ export function TenderExcelMatrix({
                                             fontSize: '0.72rem',
                                             display: 'inline-flex',
                                             alignItems: 'center',
-                                            gap: '3px',
                                           }}
                                         >
-                                          <Pencil size={11} /> Edit
+                                          <Pencil size={12} />
                                         </button>
                                       )}
 
