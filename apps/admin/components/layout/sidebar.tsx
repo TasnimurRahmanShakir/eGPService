@@ -21,6 +21,7 @@ import {
   Landmark,
 } from 'lucide-react';
 import { setSidebarCookie } from '../../app/actions/sidebarActions';
+import { InstallAppMenuButton } from '@/components/layout/InstallAppMenuButton';
 import { logoutAction } from '../../app/actions/authActions';
 import type { SessionRole } from '@/lib/auth-crypto';
 
@@ -149,8 +150,9 @@ export function AdminSidebar({
         })}
       </nav>
 
-      {/* Footer / Sign Out */}
-      <div className="sidebar-footer">
+      {/* Footer / Install App & Sign Out */}
+      <div className="sidebar-footer" style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+        <InstallAppMenuButton onAfterClick={onCloseMobile} />
         {/* Sign Out Button */}
         <button
           type="button"

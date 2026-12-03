@@ -5,6 +5,15 @@ import { Toaster } from 'sonner';
 export const metadata: Metadata = {
   title: 'eGP Tender BD Admin Portal',
   description: 'Enterprise Administrative Portal for eGP Client & Tender Operations',
+  appleWebApp: {
+    capable: true,
+    title: 'eGP Admin',
+    statusBarStyle: 'default',
+  },
+  icons: {
+    icon: '/e-GP Tender BD Identity-20.png',
+    apple: '/e-GP Tender BD Identity-20.png',
+  },
 };
 
 export const viewport: Viewport = {
