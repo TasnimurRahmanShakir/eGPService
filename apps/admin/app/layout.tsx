@@ -11,8 +11,9 @@ export const metadata: Metadata = {
     statusBarStyle: 'default',
   },
   icons: {
-    icon: '/e-GP Tender BD Identity-20.png',
-    apple: '/e-GP Tender BD Identity-20.png',
+    icon: '/e-GP Tender BD Identity-19.png',
+    shortcut: '/e-GP Tender BD Identity-19.png',
+    apple: '/e-GP Tender BD Identity-19.png',
   },
 };
 

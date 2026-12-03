@@ -67,15 +67,17 @@ export default function LoginForm() {
           <div
             className="login-brand-badge"
             style={{
-              backgroundColor: '#FFFFFF',
-              border: '1px solid #E2E8F0',
-              padding: '6px',
-              width: '72px',
-              height: '54px',
+              backgroundColor: '#000000',
+              border: '1px solid #1E293B',
+              padding: '4px',
+              width: '64px',
+              height: '64px',
+              borderRadius: '14px',
+              overflow: 'hidden',
             }}
           >
             <img
-              src="/e-GP Tender BD Identity-20.png"
+              src="/e-GP Tender BD Identity-19.png"
               alt="eGP Tender BD"
               style={{ width: '100%', height: '100%', objectFit: 'contain' }}
             />

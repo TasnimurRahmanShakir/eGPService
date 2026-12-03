@@ -12,7 +12,7 @@ export default function manifest(): MetadataRoute.Manifest {
     orientation: 'portrait-primary',
     icons: [
       {
-        src: '/e-GP Tender BD Identity-20.png',
+        src: '/e-GP Tender BD Identity-19.png',
         sizes: '192x192',
         type: 'image/png',
         purpose: 'any',
