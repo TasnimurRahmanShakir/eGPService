@@ -190,29 +190,6 @@ export function CreateTenderModal({ isOpen, onClose, clients, defaultDate }: Cre
           />
         </div>
 
-        <div>
-          <label style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--foreground, #1F2937)', marginBottom: '0.35rem', display: 'block' }}>
-            Remarks (Optional)
-          </label>
-          <textarea
-            rows={2}
-            placeholder="Any notes or remarks for this license..."
-            {...register('remarks')}
-            style={{
-              width: '100%',
-              padding: '0.55rem 0.75rem',
-              borderRadius: '8px',
-              border: '1px solid #CBD5E1',
-              fontSize: '0.875rem',
-              fontFamily: 'inherit',
-              color: '#0F172A',
-              resize: 'vertical',
-              boxSizing: 'border-box',
-              outline: 'none',
-            }}
-          />
-        </div>
-
         <div className="modal-form-actions">
           <Button type="button" variant="secondary" onClick={onClose} disabled={isPending}>
             Cancel
@@ -365,29 +342,6 @@ export function EditTenderModal({ isOpen, onClose, tender }: EditTenderModalProp
           </div>
         </div>
 
-        <div>
-          <label style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--foreground, #1F2937)', marginBottom: '0.35rem', display: 'block' }}>
-            Remarks (Optional)
-          </label>
-          <textarea
-            rows={2}
-            placeholder="Any notes or remarks for this license..."
-            {...register('remarks')}
-            style={{
-              width: '100%',
-              padding: '0.55rem 0.75rem',
-              borderRadius: '8px',
-              border: '1px solid #CBD5E1',
-              fontSize: '0.875rem',
-              fontFamily: 'inherit',
-              color: '#0F172A',
-              resize: 'vertical',
-              boxSizing: 'border-box',
-              outline: 'none',
-            }}
-          />
-        </div>
-
         <div className="modal-form-actions">
           <Button type="button" variant="secondary" onClick={onClose} disabled={isPending}>
             Cancel
@@ -496,29 +450,6 @@ export function AddClientToTenderModal({ isOpen, onClose, tender }: AddClientToT
           onOpenFetch={fetchAvailableClients}
           error={errors.clientId?.message}
         />
-
-        <div>
-          <label style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--foreground, #1F2937)', marginBottom: '0.35rem', display: 'block' }}>
-            Remarks (Optional)
-          </label>
-          <textarea
-            rows={2}
-            placeholder="Any notes or remarks for this license..."
-            {...register('remarks')}
-            style={{
-              width: '100%',
-              padding: '0.55rem 0.75rem',
-              borderRadius: '8px',
-              border: '1px solid #CBD5E1',
-              fontSize: '0.875rem',
-              fontFamily: 'inherit',
-              color: '#0F172A',
-              resize: 'vertical',
-              boxSizing: 'border-box',
-              outline: 'none',
-            }}
-          />
-        </div>
 
         <div className="modal-form-actions">
           <Button type="button" variant="secondary" onClick={onClose} disabled={isPending}>
@@ -873,29 +804,6 @@ export function AddTendererModal({ isOpen, onClose, tender, defaultClientId }: A
           })}
           error={errors.lessPercentage?.message}
         />
-
-        <div>
-          <label style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--foreground, #1F2937)', marginBottom: '0.35rem', display: 'block' }}>
-            Remarks (Optional)
-          </label>
-          <textarea
-            rows={2}
-            placeholder="Any notes or remarks for this license..."
-            {...register('remarks')}
-            style={{
-              width: '100%',
-              padding: '0.55rem 0.75rem',
-              borderRadius: '8px',
-              border: '1px solid #CBD5E1',
-              fontSize: '0.875rem',
-              fontFamily: 'inherit',
-              color: '#0F172A',
-              resize: 'vertical',
-              boxSizing: 'border-box',
-              outline: 'none',
-            }}
-          />
-        </div>
 
         <div>
           <label style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--foreground, #1F2937)', marginBottom: '0.35rem', display: 'block' }}>
@@ -1357,29 +1265,6 @@ export function RecordPaymentModal({
             placeholder="e.g. TrxID / Chq # / Cash received"
             {...register('remarks')}
             error={errors.remarks?.message}
-          />
-        </div>
-
-        <div>
-          <label style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--foreground, #1F2937)', marginBottom: '0.35rem', display: 'block' }}>
-            Remarks (Optional)
-          </label>
-          <textarea
-            rows={2}
-            placeholder="Any notes or remarks for this license..."
-            {...register('remarks')}
-            style={{
-              width: '100%',
-              padding: '0.55rem 0.75rem',
-              borderRadius: '8px',
-              border: '1px solid #CBD5E1',
-              fontSize: '0.875rem',
-              fontFamily: 'inherit',
-              color: '#0F172A',
-              resize: 'vertical',
-              boxSizing: 'border-box',
-              outline: 'none',
-            }}
           />
         </div>
 

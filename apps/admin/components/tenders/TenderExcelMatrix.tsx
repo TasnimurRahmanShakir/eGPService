@@ -13,8 +13,7 @@ import {
   Clock,
   Calendar,
   Layers,
-  FileText,
-  MessageSquareText
+  FileText
 } from 'lucide-react';
 import { MoneyDisplay, Modal, Button } from '@egp/ui';
 import type { TenderDto, TendererMappingDto } from '@egp/api-client';
@@ -761,30 +760,24 @@ export function TenderExcelMatrix({
                                         }
                                         title={m.remarks}
                                         style={{
-                                          display: 'inline-flex',
-                                          alignItems: 'center',
-                                          gap: '5px',
+                                          display: 'inline-block',
                                           maxWidth: '150px',
-                                          padding: '3px 8px',
-                                          borderRadius: '6px',
-                                          border: '1px solid #CBD5E1',
-                                          backgroundColor: '#F8FAFC',
+                                          padding: 0,
+                                          border: 'none',
+                                          background: 'transparent',
                                           color: '#334155',
-                                          fontSize: '0.75rem',
+                                          fontSize: '0.78rem',
                                           cursor: 'pointer',
                                           textAlign: 'left',
+                                          overflow: 'hidden',
+                                          textOverflow: 'ellipsis',
+                                          whiteSpace: 'nowrap',
+                                          textDecoration: 'underline',
+                                          textDecorationStyle: 'dotted',
+                                          textUnderlineOffset: '3px',
                                         }}
                                       >
-                                        <MessageSquareText size={12} style={{ color: '#4F46E5', flexShrink: 0 }} />
-                                        <span
-                                          style={{
-                                            overflow: 'hidden',
-                                            textOverflow: 'ellipsis',
-                                            whiteSpace: 'nowrap',
-                                          }}
-                                        >
-                                          {m.remarks}
-                                        </span>
+                                        {m.remarks}
                                       </button>
                                     ) : (
                                       <span style={{ color: '#94A3B8', fontSize: '0.75rem' }}>—</span>
