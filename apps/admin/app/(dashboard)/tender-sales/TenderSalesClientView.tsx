@@ -2,7 +2,7 @@
 
 import React, { useState, useTransition, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
-import { Button, Input } from '@egp/ui';
+import { Button, Input, Modal } from '@egp/ui';
 import type { TenderSaleDto, TenderSaleSummaryDto, CursorPagedResult } from '@egp/api-client';
 import { TenderSaleModal } from '@/components/tender-sales/TenderSaleModal';
 import {
@@ -49,6 +49,11 @@ export function TenderSalesClientView({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingSale, setEditingSale] = useState<TenderSaleDto | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [viewingText, setViewingText] = useState<{
+    title: string;
+    subtitle?: string;
+    content: string;
+  } | null>(null);
   const [isLoading, startLoading] = useTransition();
   const tableScrollRef = useRef<HTMLDivElement>(null);
 
@@ -367,6 +372,7 @@ export function TenderSalesClientView({
           <div className="tender-sales-date-group">
             <Input
               type="date"
+              label="From Date"
               className="tender-sales-date-input"
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
@@ -375,6 +381,7 @@ export function TenderSalesClientView({
             <span className="tender-sales-date-separator">to</span>
             <Input
               type="date"
+              label="To Date"
               className="tender-sales-date-input"
               value={toDate}
               onChange={(e) => setToDate(e.target.value)}
@@ -482,10 +489,36 @@ export function TenderSalesClientView({
                       {item.tenderId || '-'}
                     </td>
                     <td className="tender-sales-cell-bold">{item.organization || '-'}</td>
-                    <td className="tender-sales-cell-truncate" title={item.workName}>
+                    <td
+                      className="tender-sales-cell-truncate"
+                      title={item.workName}
+                      onClick={() => {
+                        if (item.workName) {
+                          setViewingText({
+                            title: 'Work Name',
+                            subtitle: `Tender Sale #${item.id}${item.tenderId ? ` (${item.tenderId})` : ''}`,
+                            content: item.workName,
+                          });
+                        }
+                      }}
+                      style={item.workName ? { cursor: 'pointer', textDecoration: 'underline', textDecorationStyle: 'dotted', textUnderlineOffset: '3px' } : undefined}
+                    >
                       {item.workName || '-'}
                     </td>
-                    <td className="tender-sales-cell-truncate" title={item.license}>
+                    <td
+                      className="tender-sales-cell-truncate"
+                      title={item.license}
+                      onClick={() => {
+                        if (item.license) {
+                          setViewingText({
+                            title: 'License',
+                            subtitle: `Tender Sale #${item.id}${item.tenderId ? ` (${item.tenderId})` : ''}`,
+                            content: item.license,
+                          });
+                        }
+                      }}
+                      style={item.license ? { cursor: 'pointer', textDecoration: 'underline', textDecorationStyle: 'dotted', textUnderlineOffset: '3px' } : undefined}
+                    >
                       {item.license || '-'}
                     </td>
                     {/* 4 Investment columns */}
@@ -528,7 +561,20 @@ export function TenderSalesClientView({
                     </td>
                     <td className="tender-sales-cell-bold">{item.soldClient || '-'}</td>
                     <td>{item.soldClientPhone || '-'}</td>
-                    <td className="tender-sales-cell-truncate" title={item.remarks}>
+                    <td
+                      className="tender-sales-cell-truncate"
+                      title={item.remarks}
+                      onClick={() => {
+                        if (item.remarks) {
+                          setViewingText({
+                            title: 'Remarks',
+                            subtitle: `Tender Sale #${item.id}${item.tenderId ? ` (${item.tenderId})` : ''}`,
+                            content: item.remarks,
+                          });
+                        }
+                      }}
+                      style={item.remarks ? { cursor: 'pointer', textDecoration: 'underline', textDecorationStyle: 'dotted', textUnderlineOffset: '3px' } : undefined}
+                    >
                       {item.remarks || '-'}
                     </td>
                     <td className="tender-sales-cell-center">
@@ -604,6 +650,38 @@ export function TenderSalesClientView({
         saleToEdit={editingSale}
         onSuccess={refreshData}
       />
+
+      {/* Full Text Viewer Modal (for truncated Work Name / License / Remarks on Mobile & Desktop) */}
+      <Modal
+        isOpen={!!viewingText}
+        onClose={() => setViewingText(null)}
+        title={viewingText?.title || ''}
+        subtitle={viewingText?.subtitle}
+        maxWidth="460px"
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <div
+            style={{
+              padding: '0.85rem 1rem',
+              backgroundColor: '#F8FAFC',
+              border: '1px solid #E2E8F0',
+              borderRadius: '8px',
+              fontSize: '0.875rem',
+              color: '#0F172A',
+              lineHeight: 1.6,
+              whiteSpace: 'pre-wrap',
+              wordBreak: 'break-word',
+            }}
+          >
+            {viewingText?.content}
+          </div>
+          <div className="modal-form-actions">
+            <Button type="button" variant="primary" onClick={() => setViewingText(null)}>
+              Close
+            </Button>
+          </div>
+        </div>
+      </Modal>
 
       {/* Delete Confirmation Dialog */}
       {deletingId && (

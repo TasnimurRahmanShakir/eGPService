@@ -95,6 +95,7 @@ export interface TendererMappingDto {
   rateStatus: boolean | null;
   lessPercentage: number | null;
   chargeAmount: number;
+  remarks?: string;
   totalPaid?: number;
   dueAmount?: number;
 }

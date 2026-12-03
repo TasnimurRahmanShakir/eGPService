@@ -13,9 +13,10 @@ import {
   Clock,
   Calendar,
   Layers,
-  FileText
+  FileText,
+  MessageSquareText
 } from 'lucide-react';
-import { MoneyDisplay } from '@egp/ui';
+import { MoneyDisplay, Modal, Button } from '@egp/ui';
 import type { TenderDto, TendererMappingDto } from '@egp/api-client';
 import { formatLocalDate, formatLocalTime } from '@/lib/date-utils';
 
@@ -42,6 +43,11 @@ export function TenderExcelMatrix({
 }: TenderExcelMatrixProps) {
   const isOperator = userRole === 'Operator';
   const [showPasswords, setShowPasswords] = useState<Record<string, boolean>>({});
+  const [viewingRemarks, setViewingRemarks] = useState<{
+    tendererName: string;
+    username: string;
+    remarks: string;
+  } | null>(null);
 
   const togglePasswordVisibility = (key: string) => {
     setShowPasswords((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -583,6 +589,7 @@ export function TenderExcelMatrix({
                             {!isOperator && (
                               <th style={{ ...subHeaderStyle, minWidth: '95px', textAlign: 'right' }}>Charge (৳)</th>
                             )}
+                            <th style={{ ...subHeaderStyle, minWidth: '135px', textAlign: 'left' }}>Remarks</th>
                             <th style={{ ...subHeaderStyle, minWidth: '100px', textAlign: 'center' }}>Actions</th>
                           </tr>
                         </thead>
@@ -591,7 +598,7 @@ export function TenderExcelMatrix({
                           {cg.tenderers.length === 0 ? (
                             <tr>
                               <td
-                                colSpan={isOperator ? 12 : 13}
+                                colSpan={isOperator ? 13 : 14}
                                 style={{
                                   padding: '1rem',
                                   textAlign: 'center',
@@ -740,6 +747,50 @@ export function TenderExcelMatrix({
                                     </td>
                                   )}
 
+                                  {/* Remarks */}
+                                  <td style={{ ...subCellStyle, textAlign: 'left' }}>
+                                    {m.remarks && m.remarks.trim() ? (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setViewingRemarks({
+                                            tendererName: m.tendererName,
+                                            username: m.username,
+                                            remarks: m.remarks || '',
+                                          })
+                                        }
+                                        title={m.remarks}
+                                        style={{
+                                          display: 'inline-flex',
+                                          alignItems: 'center',
+                                          gap: '5px',
+                                          maxWidth: '150px',
+                                          padding: '3px 8px',
+                                          borderRadius: '6px',
+                                          border: '1px solid #CBD5E1',
+                                          backgroundColor: '#F8FAFC',
+                                          color: '#334155',
+                                          fontSize: '0.75rem',
+                                          cursor: 'pointer',
+                                          textAlign: 'left',
+                                        }}
+                                      >
+                                        <MessageSquareText size={12} style={{ color: '#4F46E5', flexShrink: 0 }} />
+                                        <span
+                                          style={{
+                                            overflow: 'hidden',
+                                            textOverflow: 'ellipsis',
+                                            whiteSpace: 'nowrap',
+                                          }}
+                                        >
+                                          {m.remarks}
+                                        </span>
+                                      </button>
+                                    ) : (
+                                      <span style={{ color: '#94A3B8', fontSize: '0.75rem' }}>—</span>
+                                    )}
+                                  </td>
+
                                   {/* Actions */}
                                   <td style={{ ...subCellStyle, textAlign: 'center' }}>
                                     <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
@@ -801,6 +852,37 @@ export function TenderExcelMatrix({
           </div>
         );
       })}
+
+      <Modal
+        isOpen={!!viewingRemarks}
+        onClose={() => setViewingRemarks(null)}
+        title={`Remarks — ${viewingRemarks?.tendererName || ''}`}
+        subtitle={viewingRemarks?.username ? `Username: ${viewingRemarks.username}` : undefined}
+        maxWidth="440px"
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <div
+            style={{
+              padding: '0.85rem 1rem',
+              backgroundColor: '#F8FAFC',
+              border: '1px solid #E2E8F0',
+              borderRadius: '8px',
+              fontSize: '0.875rem',
+              color: '#0F172A',
+              lineHeight: 1.6,
+              whiteSpace: 'pre-wrap',
+              wordBreak: 'break-word',
+            }}
+          >
+            {viewingRemarks?.remarks}
+          </div>
+          <div className="modal-form-actions">
+            <Button type="button" variant="primary" onClick={() => setViewingRemarks(null)}>
+              Close
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

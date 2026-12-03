@@ -63,6 +63,7 @@ export const TendererAddToTenderSchema = z.object({
   fillStatus: z.boolean().nullable().optional().default(null),
   mapStatus: z.boolean().nullable().optional().default(null),
   rateStatus: z.boolean().nullable().optional().default(null),
+  remarks: z.string().max(1000).optional().default(''),
 });
 
 export const TendererMappingUpdateSchema = z.object({
@@ -81,6 +82,7 @@ export const TendererMappingUpdateSchema = z.object({
   fillStatus: z.boolean().nullable().optional(),
   mapStatus: z.boolean().nullable().optional(),
   rateStatus: z.boolean().nullable().optional(),
+  remarks: z.string().max(1000).optional().default(''),
 });
 
 export const TenderPaymentCreateSchema = z.object({
