@@ -17,15 +17,14 @@ export function AmountInWords({ value }: AmountInWordsProps) {
   return (
     <div
       style={{
-        minHeight: '1.15rem',
-        lineHeight: '1.15rem',
+        minHeight: '2.25rem',
+        lineHeight: '1.3',
         marginTop: '0.25rem',
         fontSize: '0.72rem',
         fontWeight: 600,
         color: words ? '#0F766E' : 'transparent',
-        whiteSpace: 'nowrap',
-        overflow: 'hidden',
-        textOverflow: 'ellipsis',
+        whiteSpace: 'normal',
+        overflowWrap: 'break-word',
         userSelect: words ? 'text' : 'none',
       }}
       title={words || undefined}

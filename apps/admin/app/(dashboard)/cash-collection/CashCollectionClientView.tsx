@@ -23,6 +23,7 @@ import { Button, DataTable, MoneyDisplay, type Column, Select } from '@egp/ui';
 import type { CashCollectionDto, CashCollectionSummaryDto, ClientDto, CursorPagedResult } from '@egp/api-client';
 import { formatFriendlyDate } from '@/lib/date-utils';
 import { CollectCashModal } from '@/components/cash-collection/CollectCashModal';
+import { TenderSaleCollectionsTab } from '@/components/cash-collection/TenderSaleCollectionsTab';
 import { fetchCashCollectionsAction, fetchCashCollectionSummaryAction } from '@/app/actions/cashCollectionActions';
 import { CursorPagination } from '@/components/common/CursorPagination';
 import { toast } from 'sonner';
@@ -69,7 +70,9 @@ export function CashCollectionClientView({
   const [currentCursorIndex, setCurrentCursorIndex] = useState(0);
 
   const [isCollectOpen, setIsCollectOpen] = useState(false);
+  const [isTenderSaleCollectOpen, setIsTenderSaleCollectOpen] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'clients' | 'tender-sales'>('clients');
 
   const openReceiptPdf = (id: number, download = false) => {
     if (download) {
@@ -195,48 +198,11 @@ export function CashCollectionClientView({
 
   const columns: Column<CashCollectionDto>[] = [
     {
-      header: 'Voucher No',
+      header: 'Voucher #',
       accessorKey: 'voucherNo',
-      width: '140px',
       cell: (c) => (
-        <button
-          onClick={() => openReceiptPdf(c.id, false)}
-          style={{
-            background: 'none',
-            border: 'none',
-            padding: 0,
-            cursor: 'pointer',
-            textAlign: 'left',
-          }}
-          title="Click to open Money Receipt PDF"
-        >
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-            <Receipt size={14} style={{ color: '#0F766E' }} />
-            <span
-              style={{
-                fontFamily: 'monospace',
-                fontWeight: 700,
-                color: '#0F766E',
-                fontSize: '0.8125rem',
-                textDecoration: 'none',
-                transition: 'color 0.15s ease'
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.color = '#0D9488')}
-              onMouseLeave={(e) => (e.currentTarget.style.color = '#0F766E')}
-            >
-              {c.voucherNo}
-            </span>
-          </span>
-        </button>
-      ),
-    },
-    {
-      header: 'Collection Date',
-      accessorKey: 'collectionDateUtc',
-      width: '130px',
-      cell: (c) => (
-        <span style={{ fontSize: '0.8125rem', color: '#475569', fontWeight: 500 }} suppressHydrationWarning>
-          {formatFriendlyDate(c.collectionDateUtc)}
+        <span style={{ fontWeight: 700, color: '#4F46E5', fontSize: '0.8125rem', fontFamily: 'monospace' }}>
+          {c.voucherNo}
         </span>
       ),
     },
@@ -245,7 +211,7 @@ export function CashCollectionClientView({
       accessorKey: 'clientName',
       cell: (c) => (
         <div>
-          <div style={{ fontWeight: 600, color: '#1F2937', fontSize: '0.875rem' }}>{c.clientName}</div>
+          <div style={{ fontWeight: 600, color: '#0F172A' }}>{c.clientName}</div>
           {c.clientPhone ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: '5px', marginTop: '2px' }}>
               <span style={{ fontSize: '0.75rem', color: '#64748B' }}>{c.clientPhone}</span>
@@ -262,10 +228,7 @@ export function CashCollectionClientView({
                   justifyContent: 'center',
                   color: copiedKey === c.clientPhone ? '#059669' : '#94A3B8',
                   borderRadius: '3px',
-                  transition: 'all 0.15s ease'
                 }}
-                onMouseEnter={(e) => (e.currentTarget.style.color = '#0F766E')}
-                onMouseLeave={(e) => (e.currentTarget.style.color = copiedKey === c.clientPhone ? '#059669' : '#94A3B8')}
               >
                 {copiedKey === c.clientPhone ? (
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -284,7 +247,8 @@ export function CashCollectionClientView({
       ),
     },
     {
-      header: 'Payment Method & Details',
+      header: 'Payment Details',
+      accessorKey: 'paymentMethod',
       cell: (c) => (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
           <div>
@@ -294,7 +258,7 @@ export function CashCollectionClientView({
           </div>
           {c.trxId && (
             <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-              <span style={{ fontSize: '0.72rem', color: '#64748B', fontFamily: 'monospace' }}>
+              <span style={{ fontSize: '0.7rem', color: '#047857', fontFamily: 'monospace' }}>
                 Trx: {c.trxId} {c.senderPhone ? `(${c.senderPhone})` : ''}
               </span>
               <button
@@ -325,83 +289,77 @@ export function CashCollectionClientView({
             </div>
           )}
           {c.bankName && (
-            <span style={{ fontSize: '0.72rem', color: '#64748B' }}>
+            <span style={{ fontSize: '0.7rem', color: '#475569' }}>
               {c.bankName} {c.branchName ? `(${c.branchName})` : ''}
             </span>
           )}
           {c.chequeNo && (
-            <span style={{ fontSize: '0.72rem', color: '#64748B' }}>
-              Cheque #{c.chequeNo}
+            <span style={{ fontSize: '0.7rem', color: '#6366F1' }}>
+              Chq: {c.chequeNo}
             </span>
           )}
         </div>
       ),
     },
     {
-      header: 'Amount Collected',
-      align: 'right',
+      header: 'Paid Amount',
+      accessorKey: 'amountCollected',
       cell: (c) => (
-        <div style={{ textAlign: 'right' }}>
-          <span style={{ fontWeight: 700, color: '#047857', fontSize: '0.9375rem' }}>
-            ৳{c.amountCollected.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+          <span style={{ fontWeight: 700, color: '#047857', fontSize: '0.875rem' }}>
+            ৳ {c.amountCollected.toLocaleString()}
           </span>
+          {c.discountAmount > 0 && (
+            <span style={{ fontSize: '0.7rem', color: '#D97706', fontWeight: 600 }}>
+              + ৳{c.discountAmount.toLocaleString()} Discount
+            </span>
+          )}
         </div>
       ),
     },
     {
-      header: 'Discount',
-      align: 'right',
+      header: 'Due Adjusted',
+      accessorKey: 'totalDueAfter',
       cell: (c) => (
-        c.discountAmount > 0 ? (
-          <span style={{ fontWeight: 600, color: '#D97706', fontSize: '0.8125rem' }}>
-            ৳{c.discountAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-          </span>
-        ) : (
-          <span style={{ color: '#94A3B8' }}>—</span>
-        )
-      ),
-    },
-    {
-      header: 'Due Adjustment',
-      align: 'right',
-      cell: (c) => (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '6px', fontSize: '0.8125rem' }}>
-          <span style={{ color: '#BE123C', fontWeight: 500 }}>
-            ৳{c.totalDueBefore.toLocaleString('en-IN', { minimumFractionDigits: 0 })}
-          </span>
-          <ArrowRight size={12} style={{ color: '#94A3B8' }} />
-          <span style={{ color: c.totalDueAfter <= 0 ? '#047857' : '#BE123C', fontWeight: 700 }}>
-            ৳{c.totalDueAfter.toLocaleString('en-IN', { minimumFractionDigits: 0 })}
-          </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.75rem', color: '#64748B' }}>
+          <span>৳{c.totalDueBefore.toLocaleString()}</span>
+          <ArrowRight size={11} />
+          <strong style={{ color: c.totalDueAfter <= 0 ? '#059669' : '#BE123C' }}>
+            ৳{c.totalDueAfter.toLocaleString()}
+          </strong>
         </div>
       ),
     },
     {
-      header: 'Collected By',
+      header: 'Date',
+      accessorKey: 'collectionDateUtc',
       cell: (c) => (
-        <div style={{ fontSize: '0.8125rem' }}>
-          <div style={{ fontWeight: 600, color: '#334155' }}>{c.collectedByName || 'System'}</div>
-          <span style={{ fontSize: '0.7rem', color: '#94A3B8' }}>ID: {c.collectedById}</span>
+        <div style={{ fontSize: '0.8125rem', color: '#475569' }} suppressHydrationWarning>
+          <div>{formatFriendlyDate(c.collectionDateUtc)}</div>
+          <div style={{ fontSize: '0.7rem', color: '#94A3B8' }}>
+            By: {c.collectedByName || c.collectedById}
+          </div>
         </div>
       ),
     },
     {
       header: 'Receipt',
-      align: 'right',
+      accessorKey: 'id',
       cell: (c) => (
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
           <Button
-            size="sm"
-            variant="outline"
-            icon={<Receipt size={14} />}
-            onClick={() => openReceiptPdf(c.id, false)}
-            title="View Money Receipt PDF"
-            aria-label="View Money Receipt PDF"
-          />
-          <Button
-            size="sm"
             variant="secondary"
-            icon={<Download size={14} />}
+            size="sm"
+            icon={<Printer size={13} />}
+            onClick={() => openReceiptPdf(c.id, false)}
+            title="View / Print Money Receipt PDF"
+          >
+            Print
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<Download size={13} />}
             onClick={() => openReceiptPdf(c.id, true)}
             title="Download Money Receipt PDF"
             aria-label="Download Money Receipt PDF"
@@ -480,7 +438,7 @@ export function CashCollectionClientView({
         </div>
       </div>
 
-      {/* Filter & Action Bar */}
+      {/* Top Filter & Action Bar */}
       <div className="cash-filter-action-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
         <div className="cash-method-filter-group" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
           <label htmlFor="cash-method-filter" style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#475569', whiteSpace: 'nowrap' }}>
@@ -515,13 +473,86 @@ export function CashCollectionClientView({
         <Button
           variant="primary"
           icon={<Plus size={16} />}
-          onClick={() => setIsCollectOpen(true)}
+          onClick={() =>
+            activeTab === 'clients'
+              ? setIsCollectOpen(true)
+              : setIsTenderSaleCollectOpen(true)
+          }
           className="cash-receive-btn"
           style={{ backgroundColor: '#047857' }}
         >
-          Receive Cash Collection
+          {activeTab === 'clients'
+            ? 'Receive Cash Collection'
+            : 'Receive Tender Sale Collection'}
         </Button>
       </div>
+
+      {/* Table-Attached Collection Tabs */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '0.5rem',
+          marginBottom: '0.75rem',
+          flexWrap: 'wrap',
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => setActiveTab('clients')}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.45rem',
+            padding: '0.55rem 1.1rem',
+            borderRadius: '8px',
+            border: activeTab === 'clients' ? '1px solid #047857' : '1px solid #CBD5E1',
+            backgroundColor: activeTab === 'clients' ? '#047857' : '#FFFFFF',
+            color: activeTab === 'clients' ? '#FFFFFF' : '#334155',
+            fontSize: '0.875rem',
+            fontWeight: 600,
+            boxShadow: activeTab === 'clients' ? '0 1px 3px rgba(4, 120, 87, 0.25)' : '0 1px 2px rgba(0, 0, 0, 0.04)',
+            cursor: 'pointer',
+            whiteSpace: 'nowrap',
+            transition: 'all 0.15s ease',
+          }}
+        >
+          <UserCheck size={15} />
+          <span>Client Due Collection</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('tender-sales')}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.45rem',
+            padding: '0.55rem 1.1rem',
+            borderRadius: '8px',
+            border: activeTab === 'tender-sales' ? '1px solid #047857' : '1px solid #CBD5E1',
+            backgroundColor: activeTab === 'tender-sales' ? '#047857' : '#FFFFFF',
+            color: activeTab === 'tender-sales' ? '#FFFFFF' : '#334155',
+            fontSize: '0.875rem',
+            fontWeight: 600,
+            boxShadow: activeTab === 'tender-sales' ? '0 1px 3px rgba(4, 120, 87, 0.25)' : '0 1px 2px rgba(0, 0, 0, 0.04)',
+            cursor: 'pointer',
+            whiteSpace: 'nowrap',
+            transition: 'all 0.15s ease',
+          }}
+        >
+          <WalletCards size={15} />
+          <span>Tender Sales Collection</span>
+        </button>
+      </div>
+
+      {activeTab === 'tender-sales' ? (
+        <TenderSaleCollectionsTab
+          selectedMethod={selectedMethod}
+          isCollectOpen={isTenderSaleCollectOpen}
+          onCloseCollect={() => setIsTenderSaleCollectOpen(false)}
+        />
+      ) : (
+        <>
 
       {/* Main Collections Data Table */}
       <div style={{ opacity: isLoading ? 0.7 : 1, transition: 'opacity 0.2s ease' }}>
@@ -558,6 +589,8 @@ export function CashCollectionClientView({
             refreshData();
           }}
         />
+      )}
+        </>
       )}
     </>
   );

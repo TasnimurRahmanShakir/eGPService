@@ -5,7 +5,6 @@ import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { Button, Input } from '@egp/ui';
 import type { TenderSaleDto, TenderSaleSummaryDto, CursorPagedResult } from '@egp/api-client';
 import { TenderSaleModal } from '@/components/tender-sales/TenderSaleModal';
-import { CollectCashModal } from '@/components/tender-sales/CollectCashModal';
 import {
   fetchTenderSalesAction,
   fetchTenderSaleSummaryAction,
@@ -50,7 +49,6 @@ export function TenderSalesClientView({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingSale, setEditingSale] = useState<TenderSaleDto | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
-  const [collectingSale, setCollectingSale] = useState<TenderSaleDto | null>(null);
   const [isLoading, startLoading] = useTransition();
   const tableScrollRef = useRef<HTMLDivElement>(null);
 
@@ -535,18 +533,6 @@ export function TenderSalesClientView({
                     </td>
                     <td className="tender-sales-cell-center">
                       <div className="tender-sales-actions-wrapper">
-                        {item.due > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => setCollectingSale(item)}
-                            className="tender-sales-btn-action"
-                            style={{ color: '#10b981', background: 'rgba(16, 185, 129, 0.1)', borderColor: '#10b981', fontWeight: 'bold' }}
-                            title="Collect Cash"
-                          >
-                            ৳
-                          </button>
-                        )}
-
                         <button
                           type="button"
                           onClick={() => {
@@ -616,14 +602,6 @@ export function TenderSalesClientView({
           setEditingSale(null);
         }}
         saleToEdit={editingSale}
-        onSuccess={refreshData}
-      />
-
-      {/* Collect Cash Modal */}
-      <CollectCashModal
-        isOpen={Boolean(collectingSale)}
-        onClose={() => setCollectingSale(null)}
-        sale={collectingSale}
         onSuccess={refreshData}
       />
 

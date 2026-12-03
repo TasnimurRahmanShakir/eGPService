@@ -574,6 +574,9 @@ function TenderSaleForm({ saleToEdit, onClose, onSuccess }: TenderSaleFormProps)
           <div>
             <label className="saas-label">Sold Client Name</label>
             <Input placeholder="e.g. Mahfuj" {...register('soldClient')} />
+            {errors.soldClient && (
+              <span className="saas-field-error">{errors.soldClient.message}</span>
+            )}
           </div>
 
           <div>

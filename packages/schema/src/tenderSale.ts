@@ -44,11 +44,32 @@ export const TenderSaleBaseSchema = z.object({
   remarks: z.string().optional().default(''),
 });
 
-export const TenderSaleCreateSchema = TenderSaleBaseSchema;
+const validateSellAndSoldClient = (
+  data: { sell: number; soldClient?: string },
+  ctx: z.RefinementCtx
+) => {
+  const hasSell = (data.sell ?? 0) > 0;
+  const hasSoldClient = (data.soldClient ?? '').trim().length > 0;
+  if (hasSell && !hasSoldClient) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['soldClient'],
+      message: 'Sold Client is required when Selling Price is entered.',
+    });
+  } else if (hasSoldClient && !hasSell) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['sell'],
+      message: 'Selling Price is required when Sold Client is entered.',
+    });
+  }
+};
+
+export const TenderSaleCreateSchema = TenderSaleBaseSchema.superRefine(validateSellAndSoldClient);
 
 export const TenderSaleUpdateSchema = TenderSaleBaseSchema.extend({
   id: z.number().int().positive('Valid ID is required'),
-});
+}).superRefine(validateSellAndSoldClient);
 
 export type TenderSaleCreateInput = z.infer<typeof TenderSaleCreateSchema>;
 export type TenderSaleUpdateInput = z.infer<typeof TenderSaleUpdateSchema>;

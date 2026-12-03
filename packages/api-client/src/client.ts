@@ -12,6 +12,7 @@ import {
   CashCollectionSummaryDto,
   TenderSaleDto,
   TenderSaleSummaryDto,
+  TenderSaleCashCollectionDto,
   InvoiceDto,
   PaymentAccountDto
 } from './types';
@@ -416,7 +417,25 @@ export function createApiClient(customBaseUrl?: string, customHeaders?: Record<s
         request<{ voucherNo: string; message: string }>('/tendersales/collect-cash', {
           method: 'POST',
           body: JSON.stringify(data)
-        })
+        }),
+      getCollections: (
+        params?: {
+          paymentMethod?: string;
+          search?: string;
+          cursor?: number;
+          pageSize?: number;
+        },
+        options?: RequestOptions
+      ) =>
+        request<CursorPagedResult<TenderSaleCashCollectionDto>>('/tendersales/collections', {
+          ...options,
+          params: { ...options?.params, ...params }
+        }),
+      getCollectible: (params?: { search?: string; limit?: number }, options?: RequestOptions) =>
+        request<TenderSaleDto[]>('/tendersales/collectible', {
+          ...options,
+          params: { ...options?.params, ...params }
+        }),
     },
 
     auditLogs: {

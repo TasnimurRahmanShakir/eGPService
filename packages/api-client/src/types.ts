@@ -254,6 +254,34 @@ export interface TenderSaleSummaryDto {
   totalDiscount: number;
   totalDue: number;
 }
+
+export interface TenderSaleCashCollectionDto {
+  id: number;
+  voucherNo: string;
+  tenderSaleId: number;
+  tenderId?: string | null;
+  organization?: string | null;
+  soldClient?: string | null;
+  soldClientPhone?: string | null;
+  totalDueBefore: number;
+  amountCollected: number;
+  discountAmount: number;
+  totalDueAfter: number;
+  paymentMethod: string;
+  trxId?: string | null;
+  senderPhone?: string | null;
+  bankName?: string | null;
+  branchName?: string | null;
+  bankAccountNo?: string | null;
+  chequeNo?: string | null;
+  chequeDate?: string | null;
+  referenceNo?: string | null;
+  remarks: string;
+  collectionDateUtc: string;
+  collectedById: string;
+  collectedByName: string;
+  createdAtUtc: string;
+}
 export enum InvoiceStatus {
   Unpaid = 'Unpaid',
   PartiallyPaid = 'PartiallyPaid',

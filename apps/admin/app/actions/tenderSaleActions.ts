@@ -115,6 +115,7 @@ export async function collectTenderSaleCashAction(data: {
   try {
     const res = await apiClient.tenderSales.collectCash(data);
     revalidatePath('/tender-sales');
+    revalidatePath('/cash-collection');
     revalidatePath('/invoices');
     return {
       success: true,
@@ -166,6 +167,39 @@ export async function fetchTenderSaleSummaryAction() {
       totalDiscount: 0,
       totalDue: 0
     };
+  }
+}
+
+export async function fetchTenderSaleCollectionsAction(params?: {
+  paymentMethod?: string;
+  search?: string;
+  cursor?: number;
+  pageSize?: number;
+}) {
+  try {
+    return await apiClient.tenderSales.getCollections(params, { cache: 'no-store' });
+  } catch (error) {
+    console.error('Failed to fetch tender sale collections:', error);
+    return {
+      items: [],
+      nextCursor: null,
+      prevCursor: null,
+      hasNextPage: false,
+      hasPreviousPage: false,
+      totalCount: 0,
+    };
+  }
+}
+
+export async function fetchCollectibleTenderSalesAction(search?: string, limit = 20) {
+  try {
+    return await apiClient.tenderSales.getCollectible(
+      { search: search?.trim() || undefined, limit },
+      { cache: 'no-store' }
+    );
+  } catch (error) {
+    console.error('Failed to fetch collectible tender sales:', error);
+    return [];
   }
 }
 
