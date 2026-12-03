@@ -67,13 +67,14 @@ export default function LoginForm() {
           <div
             className="login-brand-badge"
             style={{
-              backgroundColor: '#FFFFFF',
+              background: '#FFFFFF',
               border: '1px solid #E2E8F0',
               padding: '6px',
               width: '64px',
               height: '64px',
               borderRadius: '14px',
               overflow: 'hidden',
+              boxShadow: '0 2px 8px rgba(15, 23, 42, 0.06)',
             }}
           >
             <img
