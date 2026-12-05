@@ -229,7 +229,7 @@ export function InvoicesClientView({ initialData }: InvoicesClientViewProps) {
       width: '180px',
       cell: (inv) => (
         <button
-          onClick={() => handleOpenInvoicePdf(inv.id, false)}
+          onClick={() => handleOpenInvoicePdf(inv, false)}
           title="Preview Official PDF"
           style={{
             background: 'none',
