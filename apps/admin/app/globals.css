@@ -1422,7 +1422,7 @@ textarea:focus-visible {
     font-size: 0.85rem !important;
   }
 
-  .admin-page-container button:not(.search-clear-btn) {
+  .admin-page-container button:not(.search-clear-btn):not([role="switch"]) {
     min-height: 38px !important;
     padding: 0.45rem 0.75rem !important;
   }

@@ -403,8 +403,10 @@ export function InvoicesClientView({ initialData }: InvoicesClientViewProps) {
                 aria-label="Toggle itemized breakdown in PDF"
                 style={{
                   position: 'relative',
-                  width: '34px',
-                  height: '20px',
+                  width: '38px',
+                  minWidth: '38px',
+                  height: '22px',
+                  minHeight: '22px',
                   borderRadius: '9999px',
                   border: 'none',
                   padding: 0,
@@ -418,9 +420,9 @@ export function InvoicesClientView({ initialData }: InvoicesClientViewProps) {
                   style={{
                     position: 'absolute',
                     top: '2px',
-                    left: showItems ? '16px' : '2px',
-                    width: '16px',
-                    height: '16px',
+                    left: showItems ? '18px' : '2px',
+                    width: '18px',
+                    height: '18px',
                     borderRadius: '9999px',
                     backgroundColor: '#FFFFFF',
                     boxShadow: '0 1px 2px rgba(0,0,0,0.2)',
