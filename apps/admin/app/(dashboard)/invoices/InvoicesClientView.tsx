@@ -52,6 +52,7 @@ export function InvoicesClientView({ initialData }: InvoicesClientViewProps) {
   const [currentCursorIndex, setCurrentCursorIndex] = useState(0);
 
   const [copiedId, setCopiedId] = useState<number | null>(null);
+  const [showItemsMap, setShowItemsMap] = useState<Record<number, boolean>>({});
   const [isLoading, startLoading] = useTransition();
   const [isSyncing, startSync] = useTransition();
 
@@ -162,8 +163,16 @@ export function InvoicesClientView({ initialData }: InvoicesClientViewProps) {
     return invoices.reduce((sum, inv) => sum + (inv.dueAmount || 0), 0);
   }, [invoices]);
 
-  const handleOpenInvoicePdf = (invoiceId: number, download = false) => {
-    const url = `/api/invoices/${invoiceId}/pdf${download ? '?download=true' : ''}`;
+  const isShowItemsEnabled = (invoiceId: number) => showItemsMap[invoiceId] !== false;
+
+  const handleOpenInvoicePdf = (inv: InvoiceDto, download = false) => {
+    const params = new URLSearchParams();
+    if (download) params.set('download', 'true');
+    if (inv.invoiceType === InvoiceType.TenderSale && !isShowItemsEnabled(inv.id)) {
+      params.set('showItems', 'false');
+    }
+    const qs = params.toString();
+    const url = `/api/invoices/${inv.id}/pdf${qs ? `?${qs}` : ''}`;
     if (download) {
       const a = document.createElement('a');
       a.href = url;
@@ -370,29 +379,77 @@ export function InvoicesClientView({ initialData }: InvoicesClientViewProps) {
     },
     {
       header: 'Action',
-      width: '100px',
-      cell: (inv) => (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '6px' }}>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => handleOpenInvoicePdf(inv.id, false)}
-            title="Preview Official PDF"
-            aria-label="Preview Official PDF"
-          >
-            <Printer size={14} />
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => handleOpenInvoicePdf(inv.id, true)}
-            title="Download Official PDF"
-            aria-label="Download Official PDF"
-          >
-            <Download size={14} />
-          </Button>
-        </div>
-      ),
+      width: '150px',
+      cell: (inv) => {
+        const showItems = isShowItemsEnabled(inv.id);
+        return (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '6px' }}>
+            {inv.invoiceType === InvoiceType.TenderSale && (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={showItems}
+                onClick={() =>
+                  setShowItemsMap((prev) => ({
+                    ...prev,
+                    [inv.id]: !(prev[inv.id] !== false),
+                  }))
+                }
+                title={
+                  showItems
+                    ? 'Itemized breakdown ON (switch off for Selling Price only)'
+                    : 'Selling Price only (switch on for itemized breakdown)'
+                }
+                aria-label="Toggle itemized breakdown in PDF"
+                style={{
+                  position: 'relative',
+                  width: '34px',
+                  height: '20px',
+                  borderRadius: '9999px',
+                  border: 'none',
+                  padding: 0,
+                  cursor: 'pointer',
+                  backgroundColor: showItems ? '#0D9488' : '#CBD5E1',
+                  transition: 'background-color 0.15s ease',
+                  flexShrink: 0,
+                }}
+              >
+                <span
+                  style={{
+                    position: 'absolute',
+                    top: '2px',
+                    left: showItems ? '16px' : '2px',
+                    width: '16px',
+                    height: '16px',
+                    borderRadius: '9999px',
+                    backgroundColor: '#FFFFFF',
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.2)',
+                    transition: 'left 0.15s ease',
+                  }}
+                />
+              </button>
+            )}
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => handleOpenInvoicePdf(inv, false)}
+              title="Preview Official PDF"
+              aria-label="Preview Official PDF"
+            >
+              <Printer size={14} />
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => handleOpenInvoicePdf(inv, true)}
+              title="Download Official PDF"
+              aria-label="Download Official PDF"
+            >
+              <Download size={14} />
+            </Button>
+          </div>
+        );
+      },
     },
   ];
 

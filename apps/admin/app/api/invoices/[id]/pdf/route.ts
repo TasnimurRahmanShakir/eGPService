@@ -26,7 +26,8 @@ export async function GET(
 
   const bearerToken = sessionToken || (await createSessionToken(session.user, session.role));
   const download = request.nextUrl.searchParams.get('download') === 'true';
-  const backendUrl = `${getBaseUrl()}/invoices/${id}/pdf?download=${download}`;
+  const showItems = request.nextUrl.searchParams.get('showItems') !== 'false';
+  const backendUrl = `${getBaseUrl()}/invoices/${id}/pdf?download=${download}&showItems=${showItems}`;
 
   const backendRes = await fetch(backendUrl, {
     headers: {
