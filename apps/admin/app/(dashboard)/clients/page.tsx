@@ -30,7 +30,7 @@ export default async function ClientsPage({
   };
 
   try {
-    initialData = await api.clients.getAll({ search, cursor, pageSize }, { next: { tags: ['clients'] } });
+    initialData = await api.clients.getAll({ search, cursor, pageSize }, { cache: 'no-store' });
   } catch (err) {
     console.warn('[ClientsPage] Backend API is currently unreachable. Showing empty clients list.');
   }

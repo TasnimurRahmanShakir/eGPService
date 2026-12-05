@@ -372,17 +372,32 @@ export function ClientsClientView({ initialData, userRole = 'SuperAdmin' }: Clie
       </div>
 
       {/* Modals */}
-      <CreateClientModal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} />
+      <CreateClientModal
+        isOpen={isCreateOpen}
+        onClose={() => {
+          setIsCreateOpen(false);
+          loadPage(cursorHistory[currentCursorIndex]);
+          router.refresh();
+        }}
+      />
       <EditClientModal
         isOpen={!!editingClient}
-        onClose={() => setEditingClient(null)}
+        onClose={() => {
+          setEditingClient(null);
+          loadPage(cursorHistory[currentCursorIndex]);
+          router.refresh();
+        }}
         client={editingClient}
       />
 
       {selectedSubClient && (
         <AddSubscriptionModal
           isOpen={true}
-          onClose={() => setSelectedSubClient(null)}
+          onClose={() => {
+            setSelectedSubClient(null);
+            loadPage(cursorHistory[currentCursorIndex]);
+            router.refresh();
+          }}
           clientId={selectedSubClient.id}
           clientName={selectedSubClient.name}
         />

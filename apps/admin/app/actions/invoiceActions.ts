@@ -1,6 +1,6 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { apiClient } from '@egp/api-client';
 import type { InvoiceDto, CursorPagedResult } from '@egp/api-client';
 import { formatErrorMessage } from '@/lib/format-error';
@@ -50,6 +50,8 @@ export async function fetchInvoiceByIdAction(id: number): Promise<InvoiceDto | n
 export async function syncInvoicesAction(): Promise<ActionResult> {
   try {
     const res = await apiClient.invoices.sync();
+    revalidateTag('clients');
+    revalidateTag('tenders');
     revalidatePath('/invoices');
     revalidatePath('/clients');
     revalidatePath('/tenders');

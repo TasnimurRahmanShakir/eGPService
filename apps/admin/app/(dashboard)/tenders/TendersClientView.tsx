@@ -9,12 +9,14 @@ import {
   CreateTenderModal,
   EditTenderModal,
   AddClientToTenderModal,
+  ReassignClientModal,
   AddTendererModal,
   EditTendererModal,
 } from '@/components/tenders/TenderModals';
 import { TenderExcelMatrix } from '@/components/tenders/TenderExcelMatrix';
 import { TenderDateDictionaryList } from '@/components/tenders/TenderDateDictionaryList';
 import {
+  deleteTenderAction,
   removeTendererAction,
   removeClientFromTenderAction,
   fetchTendersByDateAction,
@@ -44,6 +46,11 @@ export function TendersClientView({
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingTender, setEditingTender] = useState<TenderDto | null>(null);
   const [addingClientFor, setAddingClientFor] = useState<TenderDto | null>(null);
+  const [reassigningClient, setReassigningClient] = useState<{
+    tender: TenderDto;
+    clientId: number;
+    clientName: string;
+  } | null>(null);
   const [addingTendererFor, setAddingTendererFor] = useState<{
     tender: TenderDto;
     clientId?: number;
@@ -53,6 +60,7 @@ export function TendersClientView({
     mapping: TendererMappingDto;
   } | null>(null);
   const [confirmRemoval, setConfirmRemoval] = useState<
+    | { type: 'tender'; tenderId: number; name: string }
     | { type: 'client'; tenderId: number; clientId: number; name: string }
     | { type: 'tenderer'; tenderId: number; tendererId: number; name: string; clientId?: number }
     | null
@@ -150,7 +158,18 @@ export function TendersClientView({
     setIsRemoving(true);
 
     try {
-      if (confirmRemoval.type === 'client') {
+      if (confirmRemoval.type === 'tender') {
+        const { tenderId } = confirmRemoval;
+        const res = await deleteTenderAction(tenderId);
+        if (res.success) {
+          toast.success(res.message || 'Tender deleted successfully.');
+          setTenders((prev) => prev.filter((t) => t.id !== tenderId));
+          setConfirmRemoval(null);
+          void refreshData();
+        } else {
+          toast.error(res.message || 'Failed to delete tender.');
+        }
+      } else if (confirmRemoval.type === 'client') {
         const { tenderId, clientId } = confirmRemoval;
         const res = await removeClientFromTenderAction(tenderId, clientId);
         if (res.success) {
@@ -430,7 +449,11 @@ export function TendersClientView({
             tenders={filtered}
             userRole={userRole}
             onEditTender={(t) => setEditingTender(t)}
+            onDeleteTender={(t) => setConfirmRemoval({ type: 'tender', tenderId: t.id, name: t.tenderId })}
             onAddClient={(t) => setAddingClientFor(t)}
+            onReassignClient={(t, clientId, clientName) =>
+              setReassigningClient({ tender: t, clientId, clientName })
+            }
             onRemoveClient={handleRemoveClient}
             onAddTenderer={(t, clientId) => setAddingTendererFor({ tender: t, clientId })}
             onEditTenderer={(tenderId, mapping) => setEditingTenderer({ tenderId, mapping })}
@@ -466,6 +489,17 @@ export function TendersClientView({
           tender={addingClientFor}
         />
 
+        <ReassignClientModal
+          isOpen={!!reassigningClient}
+          onClose={() => {
+            setReassigningClient(null);
+            refreshData();
+          }}
+          tender={reassigningClient?.tender ?? null}
+          oldClientId={reassigningClient?.clientId ?? null}
+          oldClientName={reassigningClient?.clientName ?? ''}
+        />
+
         <AddTendererModal
           isOpen={!!addingTendererFor}
           onClose={() => {
@@ -495,7 +529,9 @@ export function TendersClientView({
           }}
           closeOnBackdropClick={!isRemoving}
           title={
-            confirmRemoval?.type === 'client'
+            confirmRemoval?.type === 'tender'
+              ? 'Delete Empty Tender'
+              : confirmRemoval?.type === 'client'
               ? 'Remove Client from Tender'
               : 'Remove License from Tender'
           }
@@ -516,7 +552,12 @@ export function TendersClientView({
             >
               <AlertTriangle size={20} style={{ color: '#E11D48', flexShrink: 0, marginTop: '2px' }} />
               <div style={{ fontSize: '0.875rem', lineHeight: 1.5 }}>
-                {confirmRemoval?.type === 'client' ? (
+                {confirmRemoval?.type === 'tender' ? (
+                  <>
+                    Are you sure you want to permanently delete tender{' '}
+                    <strong>&ldquo;#{confirmRemoval.name}&rdquo;</strong>?
+                  </>
+                ) : confirmRemoval?.type === 'client' ? (
                   <>
                     Are you sure you want to remove client{' '}
                     <strong>&ldquo;{confirmRemoval.name}&rdquo;</strong> from this tender? Any
@@ -547,7 +588,11 @@ export function TendersClientView({
                 onClick={executeConfirmRemoval}
                 isLoading={isRemoving}
               >
-                {confirmRemoval?.type === 'client' ? 'Remove Client' : 'Remove License'}
+                {confirmRemoval?.type === 'tender'
+                  ? 'Delete Tender'
+                  : confirmRemoval?.type === 'client'
+                  ? 'Remove Client'
+                  : 'Remove License'}
               </Button>
             </div>
           </div>

@@ -78,3 +78,18 @@ export async function updateTendererAction(formData: unknown): Promise<ActionRes
     };
   }
 }
+
+export async function deleteTendererAction(id: number): Promise<ActionResult> {
+  try {
+    const res = await apiClient.tenderers.delete(id);
+    revalidateTag('tenderers');
+    revalidatePath('/tenderers');
+    return { success: true, message: res.message || 'License deleted successfully' };
+  } catch (error: any) {
+    return {
+      success: false,
+      message: formatErrorMessage(error, 'Failed to delete license'),
+      errors: error.problemDetails?.errors
+    };
+  }
+}

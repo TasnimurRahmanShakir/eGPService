@@ -2,11 +2,12 @@
 
 import React, { useState, useTransition, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
-import { Plus, KeyRound, ShieldCheck, Eye, EyeOff, Pencil, Copy, Check } from 'lucide-react';
-import { Button, Badge, DataTable, type Column } from '@egp/ui';
+import { Plus, KeyRound, ShieldCheck, Eye, EyeOff, Pencil, Copy, Check, Trash2, AlertTriangle } from 'lucide-react';
+import { Button, Badge, DataTable, Modal, type Column } from '@egp/ui';
+import { toast } from 'sonner';
 import type { TendererDto, CursorPagedResult } from '@egp/api-client';
 import { CreateTendererModal, EditTendererModal } from '@/components/tenderers/TendererModals';
-import { fetchTenderersAction } from '@/app/actions/tendererActions';
+import { fetchTenderersAction, deleteTendererAction } from '@/app/actions/tendererActions';
 import { CursorPagination } from '@/components/common/CursorPagination';
 import { formatLocalDate } from '@/lib/date-utils';
 
@@ -29,6 +30,8 @@ export function TenderersClientView({ initialData }: { initialData: CursorPagedR
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingTenderer, setEditingTenderer] = useState<TendererDto | null>(null);
+  const [deletingTenderer, setDeletingTenderer] = useState<TendererDto | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [visiblePasswords, setVisiblePasswords] = useState<Record<number, boolean>>({});
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [isLoading, startLoading] = useTransition();
@@ -246,14 +249,24 @@ export function TenderersClientView({ initialData }: { initialData: CursorPagedR
       header: 'Actions',
       align: 'right',
       cell: (t) => (
-        <Button
-          size="sm"
-          variant="ghost"
-          icon={<Pencil size={15} />}
-          onClick={() => setEditingTenderer(t)}
-          title="Edit License Information"
-          aria-label="Edit License Information"
-        />
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+          <Button
+            size="sm"
+            variant="ghost"
+            icon={<Pencil size={15} />}
+            onClick={() => setEditingTenderer(t)}
+            title="Edit License Information"
+            aria-label="Edit License Information"
+          />
+          <Button
+            size="sm"
+            variant="ghost"
+            icon={<Trash2 size={15} style={{ color: '#E11D48' }} />}
+            onClick={() => setDeletingTenderer(t)}
+            title="Delete Unused License"
+            aria-label="Delete Unused License"
+          />
+        </div>
       ),
     },
   ];
@@ -288,12 +301,92 @@ export function TenderersClientView({ initialData }: { initialData: CursorPagedR
         />
       </div>
 
-      <CreateTendererModal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} />
+      <CreateTendererModal
+        isOpen={isCreateOpen}
+        onClose={() => {
+          setIsCreateOpen(false);
+          loadPage(cursorHistory[currentCursorIndex]);
+          router.refresh();
+        }}
+      />
       <EditTendererModal
         isOpen={!!editingTenderer}
-        onClose={() => setEditingTenderer(null)}
+        onClose={() => {
+          setEditingTenderer(null);
+          loadPage(cursorHistory[currentCursorIndex]);
+          router.refresh();
+        }}
         tenderer={editingTenderer}
       />
+
+      <Modal
+        isOpen={!!deletingTenderer}
+        onClose={() => {
+          if (!isDeleting) setDeletingTenderer(null);
+        }}
+        closeOnBackdropClick={!isDeleting}
+        title="Delete License"
+        maxWidth="440px"
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: '0.75rem',
+              padding: '0.85rem 1rem',
+              backgroundColor: '#FFF1F2',
+              border: '1px solid #FECDD3',
+              borderRadius: '10px',
+              color: '#881337',
+            }}
+          >
+            <AlertTriangle size={20} style={{ color: '#E11D48', flexShrink: 0, marginTop: '2px' }} />
+            <div style={{ fontSize: '0.875rem', lineHeight: 1.5 }}>
+              Are you sure you want to delete license{' '}
+              <strong>&ldquo;{deletingTenderer?.name}&rdquo;</strong> ({deletingTenderer?.username})?
+              Only licenses never used in tender history can be deleted.
+            </div>
+          </div>
+          <div className="modal-form-actions">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setDeletingTenderer(null)}
+              disabled={isDeleting}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              isLoading={isDeleting}
+              onClick={async () => {
+                if (!deletingTenderer || isDeleting) return;
+                setIsDeleting(true);
+                try {
+                  const res = await deleteTendererAction(deletingTenderer.id);
+                  if (res.success) {
+                    toast.success(res.message || 'License deleted successfully.');
+                    setData((prev) => ({
+                      ...prev,
+                      items: prev.items.filter((item) => item.id !== deletingTenderer.id),
+                      totalCount: Math.max(0, prev.totalCount - 1),
+                    }));
+                    setDeletingTenderer(null);
+                  } else {
+                    toast.error(res.message || 'Failed to delete license.');
+                  }
+                } finally {
+                  setIsDeleting(false);
+                }
+              }}
+            >
+              Delete License
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </>
   );
 }

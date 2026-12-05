@@ -275,10 +275,19 @@ export function createApiClient(customBaseUrl?: string, customHeaders?: Record<s
           method: 'PUT',
           body: JSON.stringify(data)
         }),
+      delete: (id: number) =>
+        request<{ message: string; ok: boolean }>(`/tenders/${id}`, {
+          method: 'DELETE'
+        }),
       addClient: (id: number, clientId: number) =>
         request<{ tenderClientId: number; message: string; ok: boolean }>(`/tenders/${id}/clients`, {
           method: 'POST',
           body: JSON.stringify({ clientId })
+        }),
+      reassignClient: (id: number, clientId: number, newClientId: number) =>
+        request<{ message: string; ok: boolean }>(`/tenders/${id}/clients/${clientId}/reassign`, {
+          method: 'PUT',
+          body: JSON.stringify({ newClientId })
         }),
       removeClient: (id: number, clientId: number) =>
         request<{ message: string; ok: boolean }>(`/tenders/${id}/clients/${clientId}`, {
@@ -351,6 +360,10 @@ export function createApiClient(customBaseUrl?: string, customHeaders?: Record<s
         request<void>(`/tenderers/${id}`, {
           method: 'PUT',
           body: JSON.stringify(data)
+        }),
+      delete: (id: number) =>
+        request<{ message: string; ok: boolean }>(`/tenderers/${id}`, {
+          method: 'DELETE'
         })
     },
 

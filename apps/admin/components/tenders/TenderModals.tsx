@@ -25,6 +25,7 @@ import {
   createTenderAction,
   updateTenderAction,
   addClientToTenderAction,
+  reassignTenderClientAction,
   addTendererToTenderAction,
   updateTendererAction,
   recordPaymentAction,
@@ -161,7 +162,8 @@ export function CreateTenderModal({ isOpen, onClose, clients, defaultDate }: Cre
             searchPlaceholder="Type client name or phone..."
             value={clientId}
             onChange={(val) => setValue('clientId', val ? Number(val) : null)}
-            onOpenFetch={fetchClientOptionsAction}
+            onOpenFetch={() => fetchClientOptionsAction()}
+            onSearchFetch={(q) => fetchClientOptionsAction(q)}
             error={errors.clientId?.message}
           />
         </div>
@@ -394,8 +396,8 @@ export function AddClientToTenderModal({ isOpen, onClose, tender }: AddClientToT
     }
   }, [tender, isOpen, reset]);
 
-  const fetchAvailableClients = async () => {
-    const all = await fetchClientOptionsAction();
+  const fetchAvailableClients = async (search?: string) => {
+    const all = await fetchClientOptionsAction(search);
     const assignedIds = (tender?.clients || []).map((c) => c.clientId);
     return all.filter((c) => !assignedIds.includes(Number(c.value)));
   };
@@ -447,7 +449,8 @@ export function AddClientToTenderModal({ isOpen, onClose, tender }: AddClientToT
           searchPlaceholder="Type client name or phone..."
           value={clientId || null}
           onChange={(val) => setValue('clientId', Number(val))}
-          onOpenFetch={fetchAvailableClients}
+          onOpenFetch={() => fetchAvailableClients()}
+          onSearchFetch={(q) => fetchAvailableClients(q)}
           error={errors.clientId?.message}
         />
 
@@ -457,6 +460,107 @@ export function AddClientToTenderModal({ isOpen, onClose, tender }: AddClientToT
           </Button>
           <Button type="submit" variant="primary" isLoading={isPending} disabled={!clientId}>
             Assign Client
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+// -------------------------------------------------------------
+// 3B. REASSIGN CLIENT MODAL (Change client if no transactions)
+// -------------------------------------------------------------
+interface ReassignClientModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  tender: TenderDto | null;
+  oldClientId: number | null;
+  oldClientName: string;
+}
+
+export function ReassignClientModal({
+  isOpen,
+  onClose,
+  tender,
+  oldClientId,
+  oldClientName,
+}: ReassignClientModalProps) {
+  const [isPending, startTransition] = useTransition();
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [newClientId, setNewClientId] = useState<number>(0);
+
+  useEffect(() => {
+    if (isOpen) {
+      setNewClientId(0);
+      setServerError(null);
+    }
+  }, [isOpen, tender?.id, oldClientId]);
+
+  const fetchAvailableClients = async (search?: string) => {
+    const all = await fetchClientOptionsAction(search);
+    const assignedIds = (tender?.clients || []).map((c) => c.clientId);
+    return all.filter((c) => !assignedIds.includes(Number(c.value)));
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!tender || !oldClientId || !newClientId) return;
+    setServerError(null);
+
+    startTransition(async () => {
+      const res = await reassignTenderClientAction(tender.id, oldClientId, newClientId);
+      if (res.success) {
+        toast.success(res.message || 'Client reassigned successfully.');
+        onClose();
+      } else {
+        toast.error(res.message || 'Failed to reassign client.');
+        setServerError(res.message);
+      }
+    });
+  };
+
+  if (!tender || !oldClientId) return null;
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={`Change Client — Tender #${tender.tenderId}`}
+      subtitle={`Reassigning from "${oldClientName}" to another client`}
+      maxWidth="540px"
+    >
+      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}>
+        {serverError && (
+          <div
+            style={{
+              padding: '0.65rem 0.85rem',
+              backgroundColor: 'var(--danger-bg, #FFF1F2)',
+              border: '1px solid var(--danger-border, #FECDD3)',
+              borderRadius: '8px',
+              color: 'var(--danger, #BE123C)',
+              fontSize: '0.825rem',
+            }}
+          >
+            {serverError}
+          </div>
+        )}
+
+        <Combobox
+          label="New Client *"
+          placeholder="Search and select new client..."
+          searchPlaceholder="Type client name or phone..."
+          value={newClientId || null}
+          onChange={(val) => setNewClientId(Number(val))}
+          onOpenFetch={() => fetchAvailableClients()}
+          onSearchFetch={(q) => fetchAvailableClients(q)}
+        />
+
+        <div className="modal-form-actions">
+          <Button type="button" variant="secondary" onClick={onClose} disabled={isPending}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="primary" isLoading={isPending} disabled={!newClientId}>
+            Reassign Client
           </Button>
         </div>
       </form>
@@ -610,8 +714,8 @@ export function AddTendererModal({ isOpen, onClose, tender, defaultClientId }: A
   const clientId = watch('clientId');
   const tendererId = watch('tendererId');
 
-  const fetchAvailableTenderers = async () => {
-    const all = await fetchTendererOptionsAction();
+  const fetchAvailableTenderers = async (search?: string) => {
+    const all = await fetchTendererOptionsAction(search);
     const assignedIds = (tender?.tenderers || []).map((m) => m.tendererId);
     return all.filter((t) => !assignedIds.includes(Number(t.value)));
   };
@@ -711,7 +815,8 @@ export function AddTendererModal({ isOpen, onClose, tender, defaultClientId }: A
             searchPlaceholder="Type name or username..."
             value={tendererId || null}
             onChange={(val) => setValue('tendererId', Number(val))}
-            onOpenFetch={fetchAvailableTenderers}
+            onOpenFetch={() => fetchAvailableTenderers()}
+            onSearchFetch={(q) => fetchAvailableTenderers(q)}
             error={errors.tendererId?.message}
           />
         </div>

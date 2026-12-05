@@ -29,7 +29,7 @@ export default async function CashCollectionPage({
   };
 
   const [clientsRes, collectionsRes, summary] = await Promise.all([
-    api.clients.getAll({ pageSize: 100 }, { next: { tags: ['clients'] } }).catch(() => ({ items: [] as ClientDto[] })),
+    api.clients.getAll({ pageSize: 100 }, { cache: 'no-store' }).catch(() => ({ items: [] as ClientDto[] })),
     api.cashCollections.getAll({
       paymentMethod,
       search,

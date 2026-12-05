@@ -23,7 +23,9 @@ interface TenderExcelMatrixProps {
   tenders: TenderDto[];
   userRole?: 'SuperAdmin' | 'Operator';
   onEditTender?: (tender: TenderDto) => void;
+  onDeleteTender?: (tender: TenderDto) => void;
   onAddClient?: (tender: TenderDto) => void;
+  onReassignClient?: (tender: TenderDto, clientId: number, clientName: string) => void;
   onRemoveClient?: (tenderId: number, clientId: number, clientName: string) => void;
   onAddTenderer?: (tender: TenderDto, clientId?: number) => void;
   onEditTenderer?: (tenderId: number, mapping: TendererMappingDto) => void;
@@ -34,7 +36,9 @@ export function TenderExcelMatrix({
   tenders,
   userRole = 'SuperAdmin',
   onEditTender,
+  onDeleteTender,
   onAddClient,
+  onReassignClient,
   onRemoveClient,
   onAddTenderer,
   onEditTenderer,
@@ -353,6 +357,34 @@ export function TenderExcelMatrix({
                   </button>
                 )}
 
+                {onDeleteTender && (() => {
+                  const isTenderEmpty = (tender.clients?.length || 0) === 0 && (tender.tenderers?.length || 0) === 0;
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => onDeleteTender(tender)}
+                      disabled={!isTenderEmpty}
+                      title={isTenderEmpty ? 'Delete empty tender' : 'Remove all clients and licenses before deleting this tender'}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        padding: '4px 10px',
+                        borderRadius: '6px',
+                        border: '1px solid #FECDD3',
+                        backgroundColor: isTenderEmpty ? '#FFF1F2' : '#F8FAFC',
+                        color: isTenderEmpty ? '#BE123C' : '#94A3B8',
+                        fontSize: '0.75rem',
+                        fontWeight: 600,
+                        cursor: isTenderEmpty ? 'pointer' : 'not-allowed',
+                        opacity: isTenderEmpty ? 1 : 0.7,
+                      }}
+                    >
+                      <Trash2 size={12} /> Delete
+                    </button>
+                  );
+                })()}
+
                 {onAddClient && (
                   <button
                     type="button"
@@ -512,6 +544,28 @@ export function TenderExcelMatrix({
                             }}
                           >
                             <Plus size={12} /> Add License
+                          </button>
+                        )}
+
+                        {onReassignClient && cg.clientId > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => onReassignClient(tender, cg.clientId, cg.clientName)}
+                            title="Change client (only allowed if no transactions)"
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '3px',
+                              padding: '4px 8px',
+                              borderRadius: '5px',
+                              border: '1px solid #CBD5E1',
+                              backgroundColor: '#FFFFFF',
+                              color: '#334155',
+                              fontSize: '0.72rem',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <Pencil size={11} /> Change Client
                           </button>
                         )}
 

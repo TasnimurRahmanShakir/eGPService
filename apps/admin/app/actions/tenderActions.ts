@@ -103,6 +103,46 @@ export async function addClientToTenderAction(formData: unknown): Promise<Action
   }
 }
 
+export async function deleteTenderAction(id: number): Promise<ActionResult> {
+  try {
+    const res = await apiClient.tenders.delete(id);
+    revalidateTag('tenders');
+    revalidateTag('clients');
+    revalidatePath('/tenders');
+    revalidatePath('/clients');
+    revalidatePath('/');
+    return { success: true, message: res.message || 'Tender deleted successfully' };
+  } catch (error: any) {
+    return {
+      success: false,
+      message: formatErrorMessage(error, 'Failed to delete tender'),
+      errors: error.problemDetails?.errors
+    };
+  }
+}
+
+export async function reassignTenderClientAction(
+  tenderId: number,
+  oldClientId: number,
+  newClientId: number
+): Promise<ActionResult> {
+  try {
+    const res = await apiClient.tenders.reassignClient(tenderId, oldClientId, newClientId);
+    revalidateTag('tenders');
+    revalidateTag('clients');
+    revalidatePath('/tenders');
+    revalidatePath('/clients');
+    revalidatePath('/');
+    return { success: true, message: res.message || 'Client reassigned successfully' };
+  } catch (error: any) {
+    return {
+      success: false,
+      message: formatErrorMessage(error, 'Failed to reassign client'),
+      errors: error.problemDetails?.errors
+    };
+  }
+}
+
 export async function removeClientFromTenderAction(tenderId: number, clientId: number): Promise<ActionResult> {
   try {
     const res = await apiClient.tenders.removeClient(tenderId, clientId);
@@ -238,9 +278,12 @@ export async function recordPaymentAction(formData: PaymentSchemaType | unknown)
   }
 }
 
-export async function fetchTendererOptionsAction() {
+export async function fetchTendererOptionsAction(search?: string, pageSize = 25) {
   try {
-    const res = await apiClient.tenderers.getAll({ pageSize: 100 });
+    const res = await apiClient.tenderers.getAll(
+      { search: search?.trim() || undefined, pageSize },
+      { cache: 'no-store' }
+    );
     return (res.items || []).map((t) => ({
       value: t.id,
       label: t.name,

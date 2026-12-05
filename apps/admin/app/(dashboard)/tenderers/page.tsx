@@ -5,8 +5,18 @@ import { getAuthorizedApiClient } from '@/lib/api';
 
 export const dynamic = 'force-dynamic';
 
-export default async function TenderersPage() {
+export default async function TenderersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
   const api = await getAuthorizedApiClient();
+  const sp = await searchParams;
+
+  const pageSize = Number(sp.pageSize) || 15;
+  const cursor = sp.cursor ? Number(sp.cursor) : undefined;
+  const search = typeof sp.search === 'string' ? sp.search : undefined;
+
   let initialData: CursorPagedResult<TendererDto> = {
     items: [],
     nextCursor: null,
@@ -16,7 +26,7 @@ export default async function TenderersPage() {
     totalCount: 0
   };
   try {
-    initialData = await api.tenderers.getAll({ pageSize: 15 }, { next: { tags: ['tenderers'] } });
+    initialData = await api.tenderers.getAll({ search, cursor, pageSize }, { cache: 'no-store' });
   } catch (err) {
     console.warn('[TenderersPage] Backend API is currently unreachable. Showing empty tenderers list:', err);
   }
