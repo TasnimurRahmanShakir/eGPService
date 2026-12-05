@@ -49,10 +49,16 @@ export function ClientLedgerModal({ isOpen, onClose, client }: ClientLedgerModal
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
         {/* Client Financial Summary Cards */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '0.75rem' }}>
-          <div style={{ padding: '0.75rem 1rem', backgroundColor: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
-            <span style={{ fontSize: '0.725rem', color: '#64748B', fontWeight: 600 }}>OPENING BALANCE</span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.25rem' }}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))',
+            gap: '0.65rem',
+          }}
+        >
+          <div style={{ padding: '0.7rem 0.85rem', backgroundColor: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E8F0', minWidth: 0 }}>
+            <span style={{ fontSize: '0.7rem', color: '#64748B', fontWeight: 600, display: 'block' }}>OPENING BALANCE</span>
+            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.35rem', marginTop: '0.25rem' }}>
               <Badge variant={client.openingBalanceType === 0 ? 'emerald' : 'rose'} size="sm">
                 {client.openingBalanceType === 0 ? 'Advance' : 'Due'}
               </Badge>
@@ -60,15 +66,15 @@ export function ClientLedgerModal({ isOpen, onClose, client }: ClientLedgerModal
             </div>
           </div>
 
-          <div style={{ padding: '0.75rem 1rem', backgroundColor: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
-            <span style={{ fontSize: '0.725rem', color: '#64748B', fontWeight: 600 }}>TOTAL CHARGES</span>
+          <div style={{ padding: '0.7rem 0.85rem', backgroundColor: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E8F0', minWidth: 0 }}>
+            <span style={{ fontSize: '0.7rem', color: '#64748B', fontWeight: 600, display: 'block' }}>TOTAL CHARGES</span>
             <div style={{ marginTop: '0.25rem' }}>
               <MoneyDisplay amount={client.totalCharge || 0} type="neutral" size="sm" />
             </div>
           </div>
 
-          <div style={{ padding: '0.75rem 1rem', backgroundColor: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
-            <span style={{ fontSize: '0.725rem', color: '#64748B', fontWeight: 600 }}>CASH COLLECTED</span>
+          <div style={{ padding: '0.7rem 0.85rem', backgroundColor: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E8F0', minWidth: 0 }}>
+            <span style={{ fontSize: '0.7rem', color: '#64748B', fontWeight: 600, display: 'block' }}>CASH COLLECTED</span>
             <div style={{ marginTop: '0.25rem' }}>
               <MoneyDisplay amount={client.totalPayment || 0} type="advance" size="sm" />
             </div>
@@ -79,15 +85,15 @@ export function ClientLedgerModal({ isOpen, onClose, client }: ClientLedgerModal
             )}
           </div>
 
-          <div style={{ padding: '0.75rem 1rem', backgroundColor: '#ECFDF5', borderRadius: '8px', border: '1px solid #A7F3D0' }}>
-            <span style={{ fontSize: '0.725rem', color: '#065F46', fontWeight: 600 }}>AVAILABLE ADVANCE</span>
+          <div style={{ padding: '0.7rem 0.85rem', backgroundColor: '#ECFDF5', borderRadius: '8px', border: '1px solid #A7F3D0', minWidth: 0 }}>
+            <span style={{ fontSize: '0.7rem', color: '#065F46', fontWeight: 600, display: 'block' }}>AVAILABLE ADVANCE</span>
             <div style={{ marginTop: '0.25rem' }}>
               <MoneyDisplay amount={client.currentAdvance || 0} type="advance" size="sm" />
             </div>
           </div>
 
-          <div style={{ padding: '0.75rem 1rem', backgroundColor: (client.currentDue || 0) > 0 ? '#FFF1F2' : '#F8FAFC', borderRadius: '8px', border: (client.currentDue || 0) > 0 ? '1px solid #FECDD3' : '1px solid #E2E8F0' }}>
-            <span style={{ fontSize: '0.725rem', color: (client.currentDue || 0) > 0 ? '#9F1239' : '#64748B', fontWeight: 600 }}>OUTSTANDING DUE</span>
+          <div style={{ padding: '0.7rem 0.85rem', backgroundColor: (client.currentDue || 0) > 0 ? '#FFF1F2' : '#F8FAFC', borderRadius: '8px', border: (client.currentDue || 0) > 0 ? '1px solid #FECDD3' : '1px solid #E2E8F0', minWidth: 0 }}>
+            <span style={{ fontSize: '0.7rem', color: (client.currentDue || 0) > 0 ? '#9F1239' : '#64748B', fontWeight: 600, display: 'block' }}>OUTSTANDING DUE</span>
             <div style={{ marginTop: '0.25rem' }}>
               <MoneyDisplay amount={client.currentDue || 0} type="due" size="sm" />
             </div>
@@ -95,8 +101,8 @@ export function ClientLedgerModal({ isOpen, onClose, client }: ClientLedgerModal
         </div>
 
         {/* Ledger Transactions Table */}
-        <div style={{ marginTop: '0.5rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
+        <div style={{ marginTop: '0.25rem', minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem' }}>
             <h4 style={{ fontSize: '0.875rem', fontWeight: 700, color: '#1E293B', display: 'flex', alignItems: 'center', gap: '6px', margin: 0 }}>
               <FileText size={16} style={{ color: '#0F766E' }} />
               Transaction Ledger History
@@ -106,15 +112,15 @@ export function ClientLedgerModal({ isOpen, onClose, client }: ClientLedgerModal
             </span>
           </div>
 
-          <div style={{ overflowX: 'auto', border: '1px solid #E2E8F0', borderRadius: '8px', maxHeight: '380px' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8125rem' }}>
+          <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch', border: '1px solid #E2E8F0', borderRadius: '8px', maxHeight: '380px' }}>
+            <table style={{ width: '100%', minWidth: '580px', borderCollapse: 'collapse', fontSize: '0.8125rem' }}>
               <thead style={{ backgroundColor: '#F8FAFC', position: 'sticky', top: 0, zIndex: 1, borderBottom: '1px solid #E2E8F0' }}>
                 <tr>
-                  <th style={{ padding: '0.625rem 0.75rem', textAlign: 'left', fontWeight: 600, color: '#475569' }}>Date</th>
-                  <th style={{ padding: '0.625rem 0.75rem', textAlign: 'left', fontWeight: 600, color: '#475569' }}>Type</th>
+                  <th style={{ padding: '0.625rem 0.75rem', textAlign: 'left', fontWeight: 600, color: '#475569', whiteSpace: 'nowrap' }}>Date</th>
+                  <th style={{ padding: '0.625rem 0.75rem', textAlign: 'left', fontWeight: 600, color: '#475569', whiteSpace: 'nowrap' }}>Type</th>
                   <th style={{ padding: '0.625rem 0.75rem', textAlign: 'left', fontWeight: 600, color: '#475569' }}>Description</th>
-                  <th style={{ padding: '0.625rem 0.75rem', textAlign: 'right', fontWeight: 600, color: '#BE123C' }}>Debit (Charge)</th>
-                  <th style={{ padding: '0.625rem 0.75rem', textAlign: 'right', fontWeight: 600, color: '#047857' }}>Credit (Payment/Discount)</th>
+                  <th style={{ padding: '0.625rem 0.75rem', textAlign: 'right', fontWeight: 600, color: '#BE123C', whiteSpace: 'nowrap' }}>Debit (Charge)</th>
+                  <th style={{ padding: '0.625rem 0.75rem', textAlign: 'right', fontWeight: 600, color: '#047857', whiteSpace: 'nowrap' }}>Credit (Payment/Discount)</th>
                 </tr>
               </thead>
               <tbody>
