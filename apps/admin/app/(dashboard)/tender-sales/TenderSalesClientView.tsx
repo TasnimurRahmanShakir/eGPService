@@ -236,7 +236,7 @@ export function TenderSalesClientView({
       'CS',
       'PG',
       'Tender Winner',
-      'NOA',
+      'Work Value (Tk)',
       'Sell (Tk)',
       'Total Invest',
       'Commission',
@@ -263,7 +263,7 @@ export function TenderSalesClientView({
       s.cs,
       s.pg,
       `"${(s.tenderWinner || '').replace(/"/g, '""')}"`,
-      `"${(s.noa || '').replace(/"/g, '""')}"`,
+      s.workValue ?? 0,
       s.sell,
       s.totalInvest,
       s.commission,
@@ -355,6 +355,21 @@ export function TenderSalesClientView({
             <span>Collected: <strong>৳ {formatTk(summary.totalPaid)}</strong> {summary.totalSell > 0 ? `(${Math.min(100, Math.round((summary.totalPaid / summary.totalSell) * 100))}%)` : ''}</span>
           </div>
         </div>
+        {/* 5. Total Work Value */}
+        <div className="tender-sales-biz-kpi-card">
+          <div className="biz-kpi-header">
+            <span className="biz-kpi-icon-badge bg-indigo">
+              <Briefcase size={18} />
+            </span>
+            <span className="biz-kpi-title">TOTAL WORK VALUE</span>
+          </div>
+          <div className="biz-kpi-value text-indigo">
+            ৳ {formatTk(summary.totalWorkValue || 0)}
+          </div>
+          <div className="biz-kpi-subtext">
+            <span>Total estimated work value</span>
+          </div>
+        </div>
       </div>
 
       {/* Action / Filter Bar */}
@@ -363,7 +378,7 @@ export function TenderSalesClientView({
           <div className="tender-sales-search-wrapper">
             <Input
               className="tender-sales-search-input"
-              placeholder="Search Tender ID, NOA, Client, Remarks, Org..."
+              placeholder="Search Tender ID, Client, Remarks, Org..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -455,7 +470,7 @@ export function TenderSalesClientView({
                 <th className="tender-sales-cell-num">TS</th>
                 <th className="tender-sales-cell-num">MARGIN</th>
                 <th>TENDER WINNER</th>
-                <th className="col-primary">NOA</th>
+                <th className="col-primary tender-sales-cell-num">WORK VALUE (Tk)</th>
                 <th className="col-sell tender-sales-cell-num">SELL (Tk)</th>
                 <th className="col-invest tender-sales-cell-num">Total Invest</th>
                 <th className="col-profit tender-sales-cell-num">Commission</th>
@@ -538,8 +553,8 @@ export function TenderSalesClientView({
                     <td className="tender-sales-cell-num">{formatTk(item.ts)}</td>
                     <td className="tender-sales-cell-num">{formatTk(item.margin)}</td>
                     <td>{item.tenderWinner || '-'}</td>
-                    <td className="tender-sales-cell-bold" style={{ color: 'var(--primary)' }}>
-                      {item.noa || '-'}
+                    <td className="tender-sales-cell-num tender-sales-cell-bold" style={{ color: 'var(--primary)' }}>
+                      {item.workValue > 0 ? formatTk(item.workValue) : '-'}
                     </td>
                     <td className="tender-sales-cell-num tender-sales-cell-sell">
                       {formatTk(item.sell)}

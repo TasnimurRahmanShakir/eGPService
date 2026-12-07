@@ -701,7 +701,7 @@ export function AddTendererModal({ isOpen, onClose, tender, defaultClientId }: A
       lessPercentage: null,
       liquid1Status: null,
       liquid2Status: null,
-      liquid3Status: null,
+      boQStatus: null,
       jvcaStatus: null,
       submitStatus: null,
       fillStatus: null,
@@ -732,7 +732,7 @@ export function AddTendererModal({ isOpen, onClose, tender, defaultClientId }: A
         lessPercentage: null,
         liquid1Status: false,
         liquid2Status: false,
-        liquid3Status: false,
+        boQStatus: false,
         jvcaStatus: false,
         submitStatus: false,
         fillStatus: false,
@@ -858,9 +858,9 @@ export function AddTendererModal({ isOpen, onClose, tender, defaultClientId }: A
               onChange={(val) => setValue('liquid2Status', val, { shouldDirty: true })}
             />
             <TriStateToggle
-              label="Liquid 3"
-              value={watch('liquid3Status')}
-              onChange={(val) => setValue('liquid3Status', val, { shouldDirty: true })}
+              label="BoQ"
+              value={watch('boQStatus')}
+              onChange={(val) => setValue('boQStatus', val, { shouldDirty: true })}
             />
           </div>
         </div>
@@ -979,7 +979,7 @@ export function EditTendererModal({ isOpen, onClose, tenderId, mapping }: EditTe
       lessPercentage: mapping?.lessPercentage ?? null,
       liquid1Status: mapping?.liquid1Status ?? false,
       liquid2Status: mapping?.liquid2Status ?? false,
-      liquid3Status: mapping?.liquid3Status ?? false,
+      boQStatus: mapping?.boQStatus ?? false,
       jvcaStatus: mapping?.jvcaStatus ?? false,
       submitStatus: mapping?.submitStatus ?? false,
       fillStatus: mapping?.fillStatus ?? false,
@@ -1001,7 +1001,7 @@ export function EditTendererModal({ isOpen, onClose, tenderId, mapping }: EditTe
         lessPercentage: mapping.lessPercentage,
         liquid1Status: mapping.liquid1Status ?? null,
         liquid2Status: mapping.liquid2Status ?? null,
-        liquid3Status: mapping.liquid3Status ?? null,
+        boQStatus: mapping.boQStatus ?? null,
         jvcaStatus: mapping.jvcaStatus ?? null,
         submitStatus: mapping.submitStatus ?? null,
         fillStatus: mapping.fillStatus ?? null,
@@ -1110,9 +1110,9 @@ export function EditTendererModal({ isOpen, onClose, tenderId, mapping }: EditTe
               onChange={(val) => setValue('liquid2Status', val, { shouldDirty: true })}
             />
             <TriStateToggle
-              label="Liquid 3"
-              value={watch('liquid3Status')}
-              onChange={(val) => setValue('liquid3Status', val, { shouldDirty: true })}
+              label="BoQ"
+              value={watch('boQStatus')}
+              onChange={(val) => setValue('boQStatus', val, { shouldDirty: true })}
             />
           </div>
         </div>

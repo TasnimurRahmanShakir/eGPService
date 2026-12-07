@@ -632,7 +632,7 @@ export function TenderExcelMatrix({
                             <th style={{ ...subHeaderStyle, minWidth: '110px', textAlign: 'center' }}>Password</th>
                             <th style={{ ...subHeaderStyle, minWidth: '70px', textAlign: 'center' }}>Liquid 1</th>
                             <th style={{ ...subHeaderStyle, minWidth: '70px', textAlign: 'center' }}>Liquid 2</th>
-                            <th style={{ ...subHeaderStyle, minWidth: '70px', textAlign: 'center' }}>Liquid 3</th>
+                            <th style={{ ...subHeaderStyle, minWidth: '70px', textAlign: 'center' }}>BoQ</th>
                             <th style={{ ...subHeaderStyle, minWidth: '60px', textAlign: 'center' }}>JVCA</th>
                             <th style={{ ...subHeaderStyle, minWidth: '60px', textAlign: 'center' }}>Fill</th>
                             <th style={{ ...subHeaderStyle, minWidth: '60px', textAlign: 'center' }}>Map</th>
@@ -760,7 +760,7 @@ export function TenderExcelMatrix({
                                     {renderStatus(m.liquid2Status, 'ok')}
                                   </td>
                                   <td style={{ ...subCellStyle, textAlign: 'center' }}>
-                                    {renderStatus(m.liquid3Status, 'ok')}
+                                    {renderStatus(m.boQStatus, 'ok')}
                                   </td>
 
                                   {/* Checklists */}

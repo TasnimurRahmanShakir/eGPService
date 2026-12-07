@@ -23,6 +23,7 @@ export default async function TenderSalesPage({
 
   const defaultSummary: TenderSaleSummaryDto = {
     totalCount: 0,
+    totalWorkValue: 0,
     totalSell: 0,
     totalInvest: 0,
     totalCommission: 0,

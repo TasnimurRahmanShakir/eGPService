@@ -86,7 +86,7 @@ export interface TendererMappingDto {
   passwordStatus: string;
   liquid1Status?: boolean | null;
   liquid2Status?: boolean | null;
-  liquid3Status?: boolean | null;
+  boQStatus?: boolean | null;
   liquidStatus?: boolean | null;
   jvcaStatus: boolean | null;
   submitStatus: boolean | null;
@@ -230,7 +230,7 @@ export interface TenderSaleDto {
   cs: number;
   pg: number;
   tenderWinner: string;
-  noa: string;
+  workValue: number;
   sell: number;
   totalInvest: number;
   commission: number;
@@ -248,6 +248,7 @@ export interface TenderSaleDto {
 
 export interface TenderSaleSummaryDto {
   totalCount: number;
+  totalWorkValue: number;
   totalSell: number;
   totalInvest: number;
   totalCommission: number;

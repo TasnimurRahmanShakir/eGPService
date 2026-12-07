@@ -167,7 +167,7 @@ function TenderSaleForm({ saleToEdit, onClose, onSuccess }: TenderSaleFormProps)
       cs: saleToEdit?.cs ?? 0,
       pg: saleToEdit?.pg ?? 0,
       tenderWinner: saleToEdit?.tenderWinner ?? '',
-      noa: saleToEdit?.noa ?? '',
+      workValue: saleToEdit?.workValue ?? 0,
       sell: saleToEdit?.sell ?? 0,
       totalInvest: saleToEdit?.totalInvest ?? 0,
       commission: saleToEdit?.commission ?? 0,
@@ -268,7 +268,7 @@ function TenderSaleForm({ saleToEdit, onClose, onSuccess }: TenderSaleFormProps)
       license: (data.license || '').trim(),
       paymentBy: (data.paymentBy || '').trim(),
       tenderWinner: (data.tenderWinner || '').trim(),
-      noa: (data.noa || '').trim(),
+      workValue: Number(data.workValue) || 0,
       soldClient: (data.soldClient || '').trim(),
       soldClientPhone: (data.soldClientPhone || '').trim(),
       remarks: (data.remarks || '').trim(),
@@ -390,8 +390,17 @@ function TenderSaleForm({ saleToEdit, onClose, onSuccess }: TenderSaleFormProps)
           </div>
 
           <div>
-            <label className="saas-label">NOA Reference</label>
-            <Input placeholder="e.g. NOA-2026/09" {...register('noa')} />
+            <label className="saas-label">Work Value (৳)</label>
+            <Input
+              type="number"
+              min={0}
+              step="any"
+              placeholder="0"
+              {...register('workValue', {
+                setValueAs: (v) => (v === '' || v === null || v === undefined ? 0 : Number(v) || 0),
+              })}
+            />
+            <AmountInWords value={watch('workValue')} />
           </div>
 
           <div>

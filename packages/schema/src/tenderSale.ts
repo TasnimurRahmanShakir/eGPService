@@ -32,7 +32,7 @@ export const TenderSaleBaseSchema = z.object({
   cs: numericFallback,
   pg: numericFallback,
   tenderWinner: z.string().optional().default(''),
-  noa: z.string().optional().default(''),
+  workValue: numericFallback,
   sell: numericFallback,
   totalInvest: numericFallback,
   commission: numericAllowNegative,
