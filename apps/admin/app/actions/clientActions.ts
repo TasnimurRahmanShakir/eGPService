@@ -1,7 +1,8 @@
 'use server';
 
 import { revalidatePath, revalidateTag } from 'next/cache';
-import { apiClient, type ClientDto } from '@egp/api-client';
+import type { ClientDto } from '@egp/api-client';
+import { getAuthorizedApiClient } from '@/lib/api';
 import { ClientCreateSchema, ClientUpdateSchema, ClientSubscriptionCreateSchema } from '@egp/schema';
 import { formatErrorMessage } from '@/lib/format-error';
 
@@ -19,7 +20,8 @@ export async function fetchClientsAction(params?: {
   pageSize?: number;
 }) {
   try {
-    return await apiClient.clients.getAll(params, { cache: 'no-store' });
+    const api = await getAuthorizedApiClient();
+    return await api.clients.getAll(params, { cache: 'no-store' });
   } catch (error) {
     console.error('Failed to fetch clients:', error);
     return {
@@ -46,7 +48,8 @@ export async function createClientAction(formData: unknown): Promise<ActionResul
   }
 
   try {
-    const id = await apiClient.clients.create(result.data);
+    const api = await getAuthorizedApiClient();
+    const id = await api.clients.create(result.data);
     revalidateTag('clients');
     revalidatePath('/clients');
     revalidatePath('/');
@@ -73,7 +76,8 @@ export async function updateClientAction(formData: unknown): Promise<ActionResul
   }
 
   try {
-    await apiClient.clients.update(result.data.id, result.data);
+    const api = await getAuthorizedApiClient();
+    await api.clients.update(result.data.id, result.data);
     revalidateTag('clients');
     revalidatePath('/clients');
     revalidatePath('/tenders');
@@ -102,7 +106,8 @@ export async function addSubscriptionAction(formData: unknown): Promise<ActionRe
 
   try {
     const { clientId, ...rest } = result.data;
-    const res = await apiClient.clients.addSubscription(clientId, rest);
+    const api = await getAuthorizedApiClient();
+    const res = await api.clients.addSubscription(clientId, rest);
     revalidateTag('clients');
     revalidatePath('/clients');
     return { success: true, message: res.message || 'Subscription added successfully', data: res };
@@ -117,7 +122,8 @@ export async function addSubscriptionAction(formData: unknown): Promise<ActionRe
 
 export async function fetchClientOptionsAction(search?: string, pageSize = 20) {
   try {
-    const res = await apiClient.clients.getAll(
+    const api = await getAuthorizedApiClient();
+    const res = await api.clients.getAll(
       { search: search?.trim() || undefined, pageSize },
       { cache: 'no-store' }
     );
@@ -140,7 +146,8 @@ export async function fetchClientOptionsAction(search?: string, pageSize = 20) {
 
 export async function getClientDetailAction(id: number) {
   try {
-    const client = await apiClient.clients.getById(id);
+    const api = await getAuthorizedApiClient();
+    const client = await api.clients.getById(id);
     return { success: true, data: client };
   } catch (error: any) {
     return { success: false, message: formatErrorMessage(error, 'Failed to fetch client details') };

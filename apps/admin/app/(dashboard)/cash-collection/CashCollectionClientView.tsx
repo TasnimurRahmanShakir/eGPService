@@ -27,6 +27,7 @@ import { TenderSaleCollectionsTab } from '@/components/cash-collection/TenderSal
 import { fetchCashCollectionsAction, fetchCashCollectionSummaryAction } from '@/app/actions/cashCollectionActions';
 import { CursorPagination } from '@/components/common/CursorPagination';
 import { toast } from 'sonner';
+import { useAuth } from '@/context/AuthContext';
 
 interface CashCollectionClientViewProps {
   initialData: CursorPagedResult<CashCollectionDto>;
@@ -50,6 +51,12 @@ export function CashCollectionClientView({
   initialSummary,
   clients,
 }: CashCollectionClientViewProps) {
+  const { can } = useAuth();
+  const canSeeClientsTab = can('tab.cash_collection.clients');
+  const canSeeTenderSalesTab = can('tab.cash_collection.tender_sales');
+  const canSeeKpis = can('visibility.cash_collection.summary_kpis');
+  const canCollectClient = can('action.cash_collection.collect');
+  const canCollectSale = can('action.cash_collection.tender_sale_collect');
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -72,7 +79,7 @@ export function CashCollectionClientView({
   const [isCollectOpen, setIsCollectOpen] = useState(false);
   const [isTenderSaleCollectOpen, setIsTenderSaleCollectOpen] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'clients' | 'tender-sales'>('clients');
+  const [activeTab, setActiveTab] = useState<'clients' | 'tender-sales'>(canSeeClientsTab ? 'clients' : 'tender-sales');
 
   const openReceiptPdf = (id: number, download = false) => {
     if (download) {
@@ -372,6 +379,7 @@ export function CashCollectionClientView({
   return (
     <>
       {/* Metric / KPI Cards */}
+      {canSeeKpis && (
       <div className="kpi-cards-grid" style={{ marginBottom: '1.5rem' }}>
         {/* Today's Collections */}
         <div style={{ padding: '1.25rem', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
@@ -437,6 +445,7 @@ export function CashCollectionClientView({
           </div>
         </div>
       </div>
+      )}
 
       {/* Top Filter & Action Bar */}
       <div className="cash-filter-action-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
@@ -470,21 +479,23 @@ export function CashCollectionClientView({
           </select>
         </div>
 
-        <Button
-          variant="primary"
-          icon={<Plus size={16} />}
-          onClick={() =>
-            activeTab === 'clients'
-              ? setIsCollectOpen(true)
-              : setIsTenderSaleCollectOpen(true)
-          }
-          className="cash-receive-btn"
-          style={{ backgroundColor: '#047857' }}
-        >
-          {activeTab === 'clients'
-            ? 'Receive Cash Collection'
-            : 'Receive Tender Sale Collection'}
-        </Button>
+        {((activeTab === 'clients' && canCollectClient) || (activeTab === 'tender-sales' && canCollectSale)) && (
+          <Button
+            variant="primary"
+            icon={<Plus size={16} />}
+            onClick={() =>
+              activeTab === 'clients'
+                ? setIsCollectOpen(true)
+                : setIsTenderSaleCollectOpen(true)
+            }
+            className="cash-receive-btn"
+            style={{ backgroundColor: '#047857' }}
+          >
+            {activeTab === 'clients'
+              ? 'Receive Cash Collection'
+              : 'Receive Tender Sale Collection'}
+          </Button>
+        )}
       </div>
 
       {/* Table-Attached Collection Tabs */}
@@ -497,6 +508,7 @@ export function CashCollectionClientView({
           flexWrap: 'wrap',
         }}
       >
+        {canSeeClientsTab && (
         <button
           type="button"
           onClick={() => setActiveTab('clients')}
@@ -520,6 +532,8 @@ export function CashCollectionClientView({
           <UserCheck size={15} />
           <span>Client Due Collection</span>
         </button>
+        )}
+        {canSeeTenderSalesTab && (
         <button
           type="button"
           onClick={() => setActiveTab('tender-sales')}
@@ -543,6 +557,7 @@ export function CashCollectionClientView({
           <WalletCards size={15} />
           <span>Tender Sales Collection</span>
         </button>
+        )}
       </div>
 
       {activeTab === 'tender-sales' ? (

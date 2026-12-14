@@ -1,14 +1,16 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { apiClient, type PaymentAccountDto } from '@egp/api-client';
+import type { PaymentAccountDto } from '@egp/api-client';
+import { getAuthorizedApiClient } from '@/lib/api';
 import { PaymentAccountCreateSchema, PaymentAccountUpdateSchema } from '@egp/schema';
 import type { ActionResult } from './clientActions';
 import { formatErrorMessage } from '@/lib/format-error';
 
 export async function fetchPaymentAccountsAction(): Promise<PaymentAccountDto[]> {
   try {
-    return await apiClient.paymentAccounts.getAll(false, { cache: 'no-store' });
+    const api = await getAuthorizedApiClient();
+    return await api.paymentAccounts.getAll(false, { cache: 'no-store' });
   } catch (error) {
     console.error('Failed to fetch payment accounts:', error);
     return [];
@@ -25,7 +27,8 @@ export async function createPaymentAccountAction(formData: unknown): Promise<Act
   }
 
   try {
-    const res = await apiClient.paymentAccounts.create(result.data);
+    const api = await getAuthorizedApiClient();
+    const res = await api.paymentAccounts.create(result.data);
     revalidatePath('/payment-accounts');
     return {
       success: true,
@@ -50,7 +53,8 @@ export async function updatePaymentAccountAction(formData: unknown): Promise<Act
   }
 
   try {
-    await apiClient.paymentAccounts.update(result.data.id, result.data);
+    const api = await getAuthorizedApiClient();
+    await api.paymentAccounts.update(result.data.id, result.data);
     revalidatePath('/payment-accounts');
     return {
       success: true,
@@ -66,7 +70,8 @@ export async function updatePaymentAccountAction(formData: unknown): Promise<Act
 
 export async function deletePaymentAccountAction(id: number): Promise<ActionResult> {
   try {
-    await apiClient.paymentAccounts.delete(id);
+    const api = await getAuthorizedApiClient();
+    await api.paymentAccounts.delete(id);
     revalidatePath('/payment-accounts');
     return {
       success: true,

@@ -13,20 +13,28 @@ export function AuditLogsClientView({ initialLogs }: { initialLogs: AuditLogDto[
   const [logs, setLogs] = useState<AuditLogDto[]>(initialLogs);
   const [search, setSearch] = useState('');
   const [selectedModule, setSelectedModule] = useState<string>('ALL');
+  const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [selectedLog, setSelectedLog] = useState<AuditLogDto | null>(null);
 
-  // Cursor pagination state
-  // cursorStack stores the cursor used for each prior page
   const [cursorStack, setCursorStack] = useState<(number | undefined)[]>([]);
   const [currentCursor, setCurrentCursor] = useState<number | undefined>(undefined);
   const [isPending, startTransition] = useTransition();
 
-  const modules = ['ALL', 'Tenders', 'Clients', 'TendererMappings', 'System'];
+  const categories = ['ALL', 'DataChange', 'Auth', 'Security', 'SensitiveAccess', 'Export'];
+  const modules = ['ALL', 'Auth', 'User', 'Role', 'Session', 'Client', 'Tender', 'TenderTendererMapping', 'Tenderer', 'Invoice', 'CASH_COLLECTION', 'TenderSale', 'PaymentAccount'];
 
-  const loadPage = (cursor: number | undefined, nextStack: (number | undefined)[], module = selectedModule) => {
+  const loadPage = (
+    cursor: number | undefined,
+    nextStack: (number | undefined)[],
+    module = selectedModule,
+    category = selectedCategory,
+    q = search
+  ) => {
     startTransition(async () => {
       const res = await fetchAuditLogsAction({
         moduleName: module === 'ALL' ? undefined : module,
+        category: category === 'ALL' ? undefined : category,
+        search: q.trim() || undefined,
         cursor,
         pageSize: PAGE_SIZE,
       });
@@ -53,7 +61,12 @@ export function AuditLogsClientView({ initialLogs }: { initialLogs: AuditLogDto[
 
   const handleModuleChange = (mod: string) => {
     setSelectedModule(mod);
-    loadPage(undefined, [], mod);
+    loadPage(undefined, [], mod, selectedCategory, search);
+  };
+
+  const handleCategoryChange = (cat: string) => {
+    setSelectedCategory(cat);
+    loadPage(undefined, [], selectedModule, cat, search);
   };
 
   const hasNext = logs.length === PAGE_SIZE;
@@ -212,32 +225,51 @@ export function AuditLogsClientView({ initialLogs }: { initialLogs: AuditLogDto[
           gap: '0.75rem',
         }}
       >
-        {/* Module filter chips */}
-        <div className="audit-chips-container">
-          <span style={{ fontSize: '0.8rem', color: 'var(--muted-foreground, #64748B)', fontWeight: 600, marginRight: '0.25rem' }}>
-            Module:
+        {/* Category & Module filter chips */}
+        <div className="audit-chips-container" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center' }}>
+          <span style={{ fontSize: '0.8rem', color: '#64748B', fontWeight: 600, marginRight: '0.25rem' }}>
+            Category:
           </span>
-          {modules.map((mod) => (
+          {categories.map((cat) => (
             <button
-              key={mod}
-              onClick={() => handleModuleChange(mod)}
+              key={cat}
+              onClick={() => handleCategoryChange(cat)}
               style={{
-                padding: '0.3rem 0.75rem',
+                padding: '0.28rem 0.65rem',
                 borderRadius: '9999px',
-                fontSize: '0.785rem',
+                fontSize: '0.76rem',
                 fontWeight: 600,
                 cursor: 'pointer',
-                border: selectedModule === mod ? '1px solid #99F6E4' : '1px solid #E2E8F0',
-                backgroundColor: selectedModule === mod ? '#F0FDFA' : '#FFFFFF',
-                color: selectedModule === mod ? '#0F766E' : '#64748B',
-                boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
-                transition: 'all 0.15s ease',
+                border: selectedCategory === cat ? '1px solid #4F46E5' : '1px solid #E2E8F0',
+                backgroundColor: selectedCategory === cat ? '#EEF2FF' : '#FFFFFF',
+                color: selectedCategory === cat ? '#3730A3' : '#64748B',
               }}
             >
-              {mod === 'TendererMappings' ? 'Licenses' : mod}
+              {cat}
             </button>
           ))}
+          <select
+            value={selectedModule}
+            onChange={(e) => handleModuleChange(e.target.value)}
+            style={{
+              padding: '0.3rem 0.65rem',
+              borderRadius: '6px',
+              border: '1px solid #CBD5E1',
+              fontSize: '0.785rem',
+              fontWeight: 600,
+              color: '#334155',
+              backgroundColor: '#FFFFFF',
+              marginLeft: '0.5rem',
+            }}
+          >
+            {modules.map((mod) => (
+              <option key={mod} value={mod}>Module: {mod}</option>
+            ))}
+          </select>
         </div>
+        <Button variant="secondary" size="sm" onClick={() => loadPage(undefined, [], selectedModule, selectedCategory, search)} disabled={isPending}>
+          Search Server
+        </Button>
       </div>
 
       {/* Main Table */}
@@ -413,6 +445,27 @@ export function AuditLogsClientView({ initialLogs }: { initialLogs: AuditLogDto[
                 {selectedLog.actionMessage}
               </div>
             </div>
+
+            {/* Before / After Diff Viewer */}
+            {(selectedLog.oldValuesJson || selectedLog.newValuesJson) && (
+              <div>
+                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '0.4rem' }}>
+                  Data Changes {selectedLog.changedColumns ? `(${selectedLog.changedColumns})` : ''}
+                </label>
+                <div style={{ display: 'grid', gridTemplateColumns: selectedLog.oldValuesJson && selectedLog.newValuesJson ? '1fr 1fr' : '1fr', gap: '0.6rem' }}>
+                  {selectedLog.oldValuesJson && (
+                    <pre style={{ margin: 0, padding: '0.6rem', backgroundColor: '#FFF1F2', border: '1px solid #FECDD3', borderRadius: '6px', fontSize: '0.74rem', fontFamily: 'monospace', color: '#881337', overflowX: 'auto', maxHeight: '160px' }}>
+                      {`BEFORE:\n${selectedLog.oldValuesJson}`}
+                    </pre>
+                  )}
+                  {selectedLog.newValuesJson && (
+                    <pre style={{ margin: 0, padding: '0.6rem', backgroundColor: '#ECFDF5', border: '1px solid #A7F3D0', borderRadius: '6px', fontSize: '0.74rem', fontFamily: 'monospace', color: '#065F46', overflowX: 'auto', maxHeight: '160px' }}>
+                      {`AFTER:\n${selectedLog.newValuesJson}`}
+                    </pre>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* Client Context Information */}
             <div>

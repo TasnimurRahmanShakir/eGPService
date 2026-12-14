@@ -22,6 +22,7 @@ import {
   fetchTendersByDateAction,
   fetchTenderClosingIndexAction,
 } from '@/app/actions/tenderActions';
+import { useAuth } from '@/context/AuthContext';
 
 export function TendersClientView({
   initialClosingIndex = [],
@@ -29,15 +30,24 @@ export function TendersClientView({
   defaultDate,
   clients,
   tenderers,
-  userRole = 'SuperAdmin',
 }: {
   initialClosingIndex?: TenderClosingIndexDto[];
   initialTenders: TenderDto[];
   defaultDate?: string;
   clients?: ClientDto[];
   tenderers?: TendererDto[];
-  userRole?: 'SuperAdmin' | 'Operator';
 }) {
+  const { can } = useAuth();
+  const canCreateTender = can('action.tenders.create');
+  const canEditTender = can('action.tenders.edit');
+  const canDeleteTender = can('action.tenders.delete');
+  const canAssignClient = can('action.tenders.assign_client');
+  const canReassignClient = can('action.tenders.reassign_client');
+  const canRemoveClient = can('action.tenders.remove_client');
+  const canAddLicense = can('action.tenders.add_license');
+  const canEditLicense = can('action.tenders.edit_license');
+  const canRemoveLicense = can('action.tenders.remove_license');
+  const canSeeFinancials = can('visibility.tenders.financials');
   const [closingIndex, setClosingIndex] = useState<TenderClosingIndexDto[]>(initialClosingIndex);
   const [selectedDate, setSelectedDate] = useState<string | null>(defaultDate ?? null);
   const [tenders, setTenders] = useState<TenderDto[]>(initialTenders);
@@ -301,14 +311,16 @@ export function TendersClientView({
             </div>
           </div>
 
-          <Button
-            variant="primary"
-            icon={<Plus size={16} />}
-            onClick={() => setIsCreateOpen(true)}
-            className="tenders-control-btn"
-          >
-            New Tender
-          </Button>
+          {canCreateTender && (
+            <Button
+              variant="primary"
+              icon={<Plus size={16} />}
+              onClick={() => setIsCreateOpen(true)}
+              className="tenders-control-btn"
+            >
+              New Tender
+            </Button>
+          )}
         </div>
 
         {/* Compact Financial Metric Cards */}
@@ -330,20 +342,22 @@ export function TendersClientView({
             </div>
           </div>
 
-          <div
-            style={{
-              padding: '0.7rem 0.95rem',
-              backgroundColor: 'var(--surface, #FFFFFF)',
-              borderRadius: 'var(--radius-card, 10px)',
-              border: '1px solid var(--border, #E2E8F0)',
-              boxShadow: 'var(--shadow-sm)',
-            }}
-          >
-            <span style={{ fontSize: '0.75rem', color: 'var(--muted-foreground, #64748B)', fontWeight: 600 }}>Total Charge</span>
-            <div style={{ marginTop: '0.15rem' }}>
-              <MoneyDisplay amount={totalCharge} size="md" />
+          {canSeeFinancials && (
+            <div
+              style={{
+                padding: '0.7rem 0.95rem',
+                backgroundColor: 'var(--surface, #FFFFFF)',
+                borderRadius: 'var(--radius-card, 10px)',
+                border: '1px solid var(--border, #E2E8F0)',
+                boxShadow: 'var(--shadow-sm)',
+              }}
+            >
+              <span style={{ fontSize: '0.75rem', color: 'var(--muted-foreground, #64748B)', fontWeight: 600 }}>Total Charge</span>
+              <div style={{ marginTop: '0.15rem' }}>
+                <MoneyDisplay amount={totalCharge} size="md" />
+              </div>
             </div>
-          </div>
+          )}
 
           <div
             style={{
@@ -447,17 +461,17 @@ export function TendersClientView({
         ) : (
           <TenderExcelMatrix
             tenders={filtered}
-            userRole={userRole}
-            onEditTender={(t) => setEditingTender(t)}
-            onDeleteTender={(t) => setConfirmRemoval({ type: 'tender', tenderId: t.id, name: t.tenderId })}
-            onAddClient={(t) => setAddingClientFor(t)}
-            onReassignClient={(t, clientId, clientName) =>
-              setReassigningClient({ tender: t, clientId, clientName })
+            showFinancials={canSeeFinancials}
+            onEditTender={canEditTender ? (t) => setEditingTender(t) : undefined}
+            onDeleteTender={canDeleteTender ? (t) => setConfirmRemoval({ type: 'tender', tenderId: t.id, name: t.tenderId }) : undefined}
+            onAddClient={canAssignClient ? (t) => setAddingClientFor(t) : undefined}
+            onReassignClient={canReassignClient ? (t, clientId, clientName) =>
+              setReassigningClient({ tender: t, clientId, clientName }) : undefined
             }
-            onRemoveClient={handleRemoveClient}
-            onAddTenderer={(t, clientId) => setAddingTendererFor({ tender: t, clientId })}
-            onEditTenderer={(tenderId, mapping) => setEditingTenderer({ tenderId, mapping })}
-            onRemoveTenderer={handleRemoveTenderer}
+            onRemoveClient={canRemoveClient ? handleRemoveClient : undefined}
+            onAddTenderer={canAddLicense ? (t, clientId) => setAddingTendererFor({ tender: t, clientId }) : undefined}
+            onEditTenderer={canEditLicense ? (tenderId, mapping) => setEditingTenderer({ tenderId, mapping }) : undefined}
+            onRemoveTenderer={canRemoveLicense ? handleRemoveTenderer : undefined}
           />
         )}
 

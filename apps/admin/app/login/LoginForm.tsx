@@ -19,11 +19,17 @@ export default function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectUrl = searchParams.get('redirect') || '/';
+  const reason = searchParams.get('reason');
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
+  const [errorMsg, setErrorMsg] = useState(
+    reason === 'session_expired'
+      ? 'Your session has expired or was signed out from another device. Please sign in again.'
+      : ''
+  );
   const [isPending, startTransition] = useTransition();
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -38,6 +44,7 @@ export default function LoginForm() {
     const formData = new FormData();
     formData.append('username', username.trim());
     formData.append('password', password);
+    formData.append('rememberMe', rememberMe ? 'true' : 'false');
 
     startTransition(async () => {
       try {
@@ -159,6 +166,33 @@ export default function LoginForm() {
                 {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
               </button>
             </div>
+          </div>
+
+          {/* Remember Me */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '-0.15rem' }}>
+            <label
+              htmlFor="remember-me-checkbox"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+                fontSize: '0.84rem',
+                color: '#475569',
+                fontWeight: 500,
+                cursor: 'pointer',
+                userSelect: 'none',
+              }}
+            >
+              <input
+                id="remember-me-checkbox"
+                type="checkbox"
+                checked={rememberMe}
+                disabled={isPending}
+                onChange={(e) => setRememberMe(e.target.checked)}
+                style={{ width: '16px', height: '16px', accentColor: '#0F766E', cursor: 'pointer' }}
+              />
+              <span>Remember me for 30 days</span>
+            </label>
           </div>
 
           {/* Submit Button */}

@@ -1,14 +1,15 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { apiClient } from '@egp/api-client';
+import { getAuthorizedApiClient } from '@/lib/api';
 import { TenderSaleCreateSchema, TenderSaleUpdateSchema } from '@egp/schema';
 import type { ActionResult } from './clientActions';
 import { formatErrorMessage } from '@/lib/format-error';
 
 export async function fetchTenderSaleByIdAction(id: number): Promise<ActionResult> {
   try {
-    const sale = await apiClient.tenderSales.getById(id, { cache: 'no-store' });
+    const api = await getAuthorizedApiClient();
+    const sale = await api.tenderSales.getById(id, { cache: 'no-store' });
     return {
       success: true,
       message: 'Tender sale retrieved successfully.',
@@ -35,7 +36,8 @@ export async function createTenderSaleAction(formData: unknown): Promise<ActionR
   }
 
   try {
-    const res = await apiClient.tenderSales.create(result.data);
+    const api = await getAuthorizedApiClient();
+    const res = await api.tenderSales.create(result.data);
     revalidatePath('/tender-sales');
     return {
       success: true,
@@ -64,7 +66,8 @@ export async function updateTenderSaleAction(formData: unknown): Promise<ActionR
   }
 
   try {
-    await apiClient.tenderSales.update(result.data.id, result.data);
+    const api = await getAuthorizedApiClient();
+    await api.tenderSales.update(result.data.id, result.data);
     revalidatePath('/tender-sales');
     return {
       success: true,
@@ -81,7 +84,8 @@ export async function updateTenderSaleAction(formData: unknown): Promise<ActionR
 
 export async function deleteTenderSaleAction(id: number): Promise<ActionResult> {
   try {
-    await apiClient.tenderSales.delete(id);
+    const api = await getAuthorizedApiClient();
+    await api.tenderSales.delete(id);
     revalidatePath('/tender-sales');
     return {
       success: true,
@@ -113,7 +117,8 @@ export async function collectTenderSaleCashAction(data: {
   remarks?: string;
 }): Promise<ActionResult> {
   try {
-    const res = await apiClient.tenderSales.collectCash(data);
+    const api = await getAuthorizedApiClient();
+    const res = await api.tenderSales.collectCash(data);
     revalidatePath('/tender-sales');
     revalidatePath('/cash-collection');
     revalidatePath('/invoices');
@@ -139,7 +144,8 @@ export async function fetchTenderSalesAction(params?: {
   pageSize?: number;
 }) {
   try {
-    return await apiClient.tenderSales.getAll(params, { cache: 'no-store' });
+    const api = await getAuthorizedApiClient();
+    return await api.tenderSales.getAll(params, { cache: 'no-store' });
   } catch (error) {
     console.error('Failed to fetch tender sales:', error);
     return {
@@ -155,7 +161,8 @@ export async function fetchTenderSalesAction(params?: {
 
 export async function fetchTenderSaleSummaryAction() {
   try {
-    return await apiClient.tenderSales.getSummary({ cache: 'no-store' });
+    const api = await getAuthorizedApiClient();
+    return await api.tenderSales.getSummary({ cache: 'no-store' });
   } catch (error) {
     console.error('Failed to fetch tender sale summary:', error);
     return {
@@ -178,7 +185,8 @@ export async function fetchTenderSaleCollectionsAction(params?: {
   pageSize?: number;
 }) {
   try {
-    return await apiClient.tenderSales.getCollections(params, { cache: 'no-store' });
+    const api = await getAuthorizedApiClient();
+    return await api.tenderSales.getCollections(params, { cache: 'no-store' });
   } catch (error) {
     console.error('Failed to fetch tender sale collections:', error);
     return {
@@ -194,13 +202,23 @@ export async function fetchTenderSaleCollectionsAction(params?: {
 
 export async function fetchCollectibleTenderSalesAction(search?: string, limit = 20) {
   try {
-    return await apiClient.tenderSales.getCollectible(
+    const api = await getAuthorizedApiClient();
+    return await api.tenderSales.getCollectible(
       { search: search?.trim() || undefined, limit },
       { cache: 'no-store' }
     );
   } catch (error) {
     console.error('Failed to fetch collectible tender sales:', error);
     return [];
+  }
+}
+
+export async function auditTenderSalesExportAction(rowCount: number) {
+  try {
+    const api = await getAuthorizedApiClient();
+    await api.tenderSales.auditExport(rowCount);
+  } catch {
+    // Non-blocking audit call
   }
 }
 

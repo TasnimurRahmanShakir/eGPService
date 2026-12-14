@@ -10,13 +10,20 @@ import { ClientLedgerModal } from '@/components/clients/ClientLedgerModal';
 import { getClientDetailAction, fetchClientsAction } from '@/app/actions/clientActions';
 import { CursorPagination } from '@/components/common/CursorPagination';
 import { formatLocalDate } from '@/lib/date-utils';
+import { useAuth } from '@/context/AuthContext';
 
 interface ClientsClientViewProps {
   initialData: CursorPagedResult<ClientDto>;
-  userRole?: 'SuperAdmin' | 'Operator';
 }
 
-export function ClientsClientView({ initialData, userRole = 'SuperAdmin' }: ClientsClientViewProps) {
+export function ClientsClientView({ initialData }: ClientsClientViewProps) {
+  const { can } = useAuth();
+  const canSeeFinancials = can('visibility.clients.financials');
+  const canSeeContact = can('visibility.clients.contact_info');
+  const canCreate = can('action.clients.create');
+  const canEdit = can('action.clients.edit');
+  const canViewLedger = can('tab.clients.ledger') && canSeeFinancials;
+  const canAddSub = can('action.clients.add_subscription');
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -24,8 +31,6 @@ export function ClientsClientView({ initialData, userRole = 'SuperAdmin' }: Clie
   const initialSearch = searchParams.get('search') || '';
   const initialPageSize = Number(searchParams.get('pageSize')) || 15;
   const initialCursor = searchParams.get('cursor') ? Number(searchParams.get('cursor')) : undefined;
-
-  const isOperator = userRole === 'Operator';
   const [data, setData] = useState<CursorPagedResult<ClientDto>>(initialData);
   const [search, setSearch] = useState(initialSearch);
   const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
@@ -123,14 +128,14 @@ export function ClientsClientView({ initialData, userRole = 'SuperAdmin' }: Clie
       cell: (c) => (
         <div>
           <div style={{ fontWeight: 600, color: '#1F2937' }}>{c.name}</div>
-          <div style={{ fontSize: '0.775rem', color: '#64748B' }}>{c.phone || 'No phone'}</div>
+          {canSeeContact && <div style={{ fontSize: '0.775rem', color: '#64748B' }}>{c.phone || 'No phone'}</div>}
         </div>
       ),
     },
     {
       header: 'Email',
       accessorKey: 'email',
-      cell: (c) => <span style={{ color: '#64748B' }}>{c.email || '—'}</span>,
+      cell: (c) => <span style={{ color: '#64748B' }}>{canSeeContact ? (c.email || '—') : '—'}</span>,
     },
     {
       header: 'Opening Balance',
@@ -246,7 +251,7 @@ export function ClientsClientView({ initialData, userRole = 'SuperAdmin' }: Clie
       align: 'right',
       cell: (c) => (
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          {!isOperator && (
+          {canViewLedger && (
             <Button
               size="sm"
               variant="ghost"
@@ -267,20 +272,22 @@ export function ClientsClientView({ initialData, userRole = 'SuperAdmin' }: Clie
               aria-label="View Ledger Statement"
             />
           )}
-          <Button
-            size="sm"
-            variant="ghost"
-            icon={<Pencil size={15} />}
-            onClick={() => setEditingClient(c)}
-            title="Edit Client Information"
-            aria-label="Edit Client Information"
-          />
-          {!isOperator && (
+          {canEdit && (
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={<Pencil size={15} />}
+              onClick={() => setEditingClient(c)}
+              title="Edit Client Information"
+              aria-label="Edit Client Information"
+            />
+          )}
+          {canAddSub && (
             <Button
               size="sm"
               variant="outline"
               icon={<Sparkles size={15} />}
-              onClick={() => {}}
+              onClick={() => setSelectedSubClient({ id: c.id, name: c.name })}
               title={c.hasPurchasedSolution ? 'Renew Solution' : 'Add Solution'}
               aria-label={c.hasPurchasedSolution ? 'Renew Solution' : 'Add Solution'}
             />
@@ -290,10 +297,11 @@ export function ClientsClientView({ initialData, userRole = 'SuperAdmin' }: Clie
     },
   ];
 
-  // Operator role must NOT see financial columns: Opening Balance, Charge, Payment, Discount, Advance, Due
-  const columns = isOperator
-    ? allColumns.filter((col) => !['Opening Balance', 'Charge', 'Payment', 'Discount', 'Advance', 'Due'].includes(col.header))
-    : allColumns;
+  const columns = allColumns.filter((col) => {
+    if (!canSeeContact && col.header === 'Email') return false;
+    if (!canSeeFinancials && ['Opening Balance', 'Charge', 'Payment', 'Discount', 'Advance', 'Due'].includes(col.header)) return false;
+    return true;
+  });
 
   return (
     <>
@@ -307,7 +315,7 @@ export function ClientsClientView({ initialData, userRole = 'SuperAdmin' }: Clie
           </div>
         </div>
 
-        {!isOperator && (
+        {canSeeFinancials && (
           <>
             <div style={{ padding: '0.7rem 0.95rem', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
               <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600 }}>Total Payments</span>
@@ -351,9 +359,11 @@ export function ClientsClientView({ initialData, userRole = 'SuperAdmin' }: Clie
           searchValue={search}
           onSearchChange={setSearch}
           headerActions={
-            <Button variant="primary" icon={<Plus size={16} />} onClick={() => setIsCreateOpen(true)}>
-              Add Client
-            </Button>
+            canCreate ? (
+              <Button variant="primary" icon={<Plus size={16} />} onClick={() => setIsCreateOpen(true)}>
+                Add Client
+              </Button>
+            ) : undefined
           }
           emptyTitle="No clients found"
           emptySubtitle="Register your first procurement client to track tenders and opening balances."

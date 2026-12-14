@@ -1,13 +1,13 @@
 import React, { Suspense } from 'react';
 import type { PaymentAccountDto } from '@egp/api-client';
 import { PaymentAccountsClientView } from './PaymentAccountsClientView';
-import { requireAdminRole } from '@/lib/auth-guard';
+import { requirePermission } from '@/lib/auth-guard';
 import { getAuthorizedApiClient } from '@/lib/api';
 
 export const dynamic = 'force-dynamic';
 
 export default async function PaymentAccountsPage() {
-  await requireAdminRole();
+  await requirePermission('menu.payment_accounts');
   const api = await getAuthorizedApiClient();
 
   let accounts: PaymentAccountDto[] = [];

@@ -1,13 +1,13 @@
 import React, { Suspense } from 'react';
 import type { AuditLogDto } from '@egp/api-client';
 import { AuditLogsClientView } from './AuditLogsClientView';
-import { requireAdminRole } from '@/lib/auth-guard';
+import { requirePermission } from '@/lib/auth-guard';
 import { getAuthorizedApiClient } from '@/lib/api';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AuditLogsPage() {
-  await requireAdminRole();
+  await requirePermission('menu.audit_logs');
   const api = await getAuthorizedApiClient();
 
   let logs: AuditLogDto[] = [];

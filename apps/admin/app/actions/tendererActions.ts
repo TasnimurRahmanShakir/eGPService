@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath, revalidateTag } from 'next/cache';
-import { apiClient } from '@egp/api-client';
+import { getAuthorizedApiClient } from '@/lib/api';
 import { TendererCreateSchema, TendererUpdateSchema } from '@egp/schema';
 import type { ActionResult } from './clientActions';
 import { formatErrorMessage } from '@/lib/format-error';
@@ -12,7 +12,8 @@ export async function fetchTenderersAction(params?: {
   pageSize?: number;
 }) {
   try {
-    return await apiClient.tenderers.getAll(params, { cache: 'no-store' });
+    const api = await getAuthorizedApiClient();
+    return await api.tenderers.getAll(params, { cache: 'no-store' });
   } catch (error) {
     console.error('Failed to fetch licenses:', error);
     return {
@@ -39,7 +40,8 @@ export async function createTendererAction(formData: unknown): Promise<ActionRes
   }
 
   try {
-    const id = await apiClient.tenderers.create(result.data);
+    const api = await getAuthorizedApiClient();
+    const id = await api.tenderers.create(result.data);
     revalidateTag('tenderers');
     revalidatePath('/tenderers');
     return { success: true, message: 'License account created successfully', data: { id } };
@@ -65,7 +67,8 @@ export async function updateTendererAction(formData: unknown): Promise<ActionRes
   }
 
   try {
-    await apiClient.tenderers.update(result.data.id, result.data);
+    const api = await getAuthorizedApiClient();
+    await api.tenderers.update(result.data.id, result.data);
     revalidateTag('tenderers');
     revalidatePath('/tenderers');
     revalidatePath('/tenders');
@@ -81,7 +84,8 @@ export async function updateTendererAction(formData: unknown): Promise<ActionRes
 
 export async function deleteTendererAction(id: number): Promise<ActionResult> {
   try {
-    const res = await apiClient.tenderers.delete(id);
+    const api = await getAuthorizedApiClient();
+    const res = await api.tenderers.delete(id);
     revalidateTag('tenderers');
     revalidatePath('/tenderers');
     return { success: true, message: res.message || 'License deleted successfully' };
@@ -90,6 +94,19 @@ export async function deleteTendererAction(id: number): Promise<ActionResult> {
       success: false,
       message: formatErrorMessage(error, 'Failed to delete license'),
       errors: error.problemDetails?.errors
+    };
+  }
+}
+
+export async function revealTendererPasswordAction(id: number): Promise<{ success: boolean; password?: string; message?: string }> {
+  try {
+    const api = await getAuthorizedApiClient();
+    const res = await api.tenderers.revealPassword(id);
+    return { success: true, password: res.password };
+  } catch (error: any) {
+    return {
+      success: false,
+      message: formatErrorMessage(error, 'Not authorized to reveal password'),
     };
   }
 }

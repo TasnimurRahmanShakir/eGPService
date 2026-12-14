@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath, revalidateTag } from 'next/cache';
-import { apiClient } from '@egp/api-client';
+import { getAuthorizedApiClient } from '@/lib/api';
 import { CashCollectionCreateSchema } from '@egp/schema';
 import type { ActionResult } from './clientActions';
 import { formatErrorMessage } from '@/lib/format-error';
@@ -19,7 +19,8 @@ export async function createCashCollectionAction(formData: unknown): Promise<Act
   }
 
   try {
-    const res = await apiClient.cashCollections.create(result.data);
+    const api = await getAuthorizedApiClient();
+    const res = await api.cashCollections.create(result.data);
     revalidateTag('clients');
     revalidateTag('tenders');
     revalidatePath('/cash-collection');
@@ -50,7 +51,8 @@ export async function fetchCashCollectionsAction(params?: {
   pageSize?: number;
 }) {
   try {
-    return await apiClient.cashCollections.getAll(params, { cache: 'no-store' });
+    const api = await getAuthorizedApiClient();
+    return await api.cashCollections.getAll(params, { cache: 'no-store' });
   } catch (error) {
     console.error('Failed to fetch cash collections:', error);
     return {
@@ -66,7 +68,8 @@ export async function fetchCashCollectionsAction(params?: {
 
 export async function fetchCashCollectionSummaryAction() {
   try {
-    return await apiClient.cashCollections.getSummary({ cache: 'no-store' });
+    const api = await getAuthorizedApiClient();
+    return await api.cashCollections.getSummary({ cache: 'no-store' });
   } catch (error) {
     console.error('Failed to fetch cash collection summary:', error);
     return {

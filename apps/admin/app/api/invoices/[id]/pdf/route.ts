@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getBaseUrl } from '@egp/api-client';
-import { ADMIN_COOKIE_NAME, getSessionPayload, createSessionToken } from '@/lib/auth-crypto';
+import { ACCESS_COOKIE_NAME } from '@/lib/auth-crypto';
+import { getAuthMe, hasPermission } from '@/lib/auth-guard';
+import { getForwardedClientHeaders } from '@/lib/api';
 
 export async function GET(
   request: NextRequest,
@@ -12,28 +14,25 @@ export async function GET(
     return NextResponse.json({ message: 'Invalid invoice ID' }, { status: 400 });
   }
 
-  const cookieStore = await cookies();
-  const sessionToken = cookieStore.get(ADMIN_COOKIE_NAME)?.value;
-  const session = await getSessionPayload(sessionToken);
-
-  if (!session) {
+  const me = await getAuthMe();
+  if (!me) {
     return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
   }
-
-  if (session.role !== 'SuperAdmin') {
+  if (!hasPermission(me, 'action.invoices.pdf')) {
     return NextResponse.json({ message: 'Forbidden' }, { status: 403 });
   }
 
-  const bearerToken = sessionToken || (await createSessionToken(session.user, session.role));
+  const cookieStore = await cookies();
+  const bearerToken = cookieStore.get(ACCESS_COOKIE_NAME)?.value;
+  const forwarded = await getForwardedClientHeaders();
   const download = request.nextUrl.searchParams.get('download') === 'true';
   const showItems = request.nextUrl.searchParams.get('showItems') !== 'false';
   const backendUrl = `${getBaseUrl()}/invoices/${id}/pdf?download=${download}&showItems=${showItems}`;
 
   const backendRes = await fetch(backendUrl, {
     headers: {
-      Authorization: `Bearer ${bearerToken}`,
-      'X-User-Role': session.role,
-      'X-User-Name': session.user,
+      ...forwarded,
+      ...(bearerToken ? { Authorization: `Bearer ${bearerToken}` } : {}),
     },
     cache: 'no-store',
   });
@@ -59,4 +58,3 @@ export async function GET(
     },
   });
 }
-

@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath, revalidateTag } from 'next/cache';
-import { apiClient } from '@egp/api-client';
+import { getAuthorizedApiClient } from '@/lib/api';
 import {
   TenderCreateSchema,
   TenderUpdateSchema,
@@ -29,7 +29,8 @@ export async function createTenderAction(formData: unknown): Promise<ActionResul
   }
 
   try {
-    const id = await apiClient.tenders.create(result.data);
+    const api = await getAuthorizedApiClient();
+    const id = await api.tenders.create(result.data);
     revalidateTag('tenders');
     revalidateTag('clients');
     revalidatePath('/tenders');
@@ -58,7 +59,8 @@ export async function updateTenderAction(formData: unknown): Promise<ActionResul
   }
 
   try {
-    await apiClient.tenders.update(result.data.id, result.data);
+    const api = await getAuthorizedApiClient();
+    await api.tenders.update(result.data.id, result.data);
     revalidateTag('tenders');
     revalidateTag('clients');
     revalidatePath('/tenders');
@@ -87,7 +89,8 @@ export async function addClientToTenderAction(formData: unknown): Promise<Action
   }
 
   try {
-    const res = await apiClient.tenders.addClient(result.data.tenderId, result.data.clientId);
+    const api = await getAuthorizedApiClient();
+    const res = await api.tenders.addClient(result.data.tenderId, result.data.clientId);
     revalidateTag('tenders');
     revalidateTag('clients');
     revalidatePath('/tenders');
@@ -105,7 +108,8 @@ export async function addClientToTenderAction(formData: unknown): Promise<Action
 
 export async function deleteTenderAction(id: number): Promise<ActionResult> {
   try {
-    const res = await apiClient.tenders.delete(id);
+    const api = await getAuthorizedApiClient();
+    const res = await api.tenders.delete(id);
     revalidateTag('tenders');
     revalidateTag('clients');
     revalidatePath('/tenders');
@@ -127,7 +131,8 @@ export async function reassignTenderClientAction(
   newClientId: number
 ): Promise<ActionResult> {
   try {
-    const res = await apiClient.tenders.reassignClient(tenderId, oldClientId, newClientId);
+    const api = await getAuthorizedApiClient();
+    const res = await api.tenders.reassignClient(tenderId, oldClientId, newClientId);
     revalidateTag('tenders');
     revalidateTag('clients');
     revalidatePath('/tenders');
@@ -145,7 +150,8 @@ export async function reassignTenderClientAction(
 
 export async function removeClientFromTenderAction(tenderId: number, clientId: number): Promise<ActionResult> {
   try {
-    const res = await apiClient.tenders.removeClient(tenderId, clientId);
+    const api = await getAuthorizedApiClient();
+    const res = await api.tenders.removeClient(tenderId, clientId);
     revalidateTag('tenders');
     revalidateTag('clients');
     revalidatePath('/tenders');
@@ -174,7 +180,8 @@ export async function addTendererToTenderAction(formData: unknown): Promise<Acti
   }
 
   try {
-    const res = await apiClient.tenders.addTenderer(result.data.tenderId, result.data);
+    const api = await getAuthorizedApiClient();
+    const res = await api.tenders.addTenderer(result.data.tenderId, result.data);
     revalidateTag('tenders');
     revalidateTag('clients');
     revalidatePath('/tenders');
@@ -203,7 +210,8 @@ export async function updateTendererAction(formData: unknown): Promise<ActionRes
   }
 
   try {
-    const res = await apiClient.tenders.updateTenderer(result.data.tenderId, result.data.tendererId, result.data);
+    const api = await getAuthorizedApiClient();
+    const res = await api.tenders.updateTenderer(result.data.tenderId, result.data.tendererId, result.data);
     revalidateTag('tenders');
     revalidateTag('clients');
     revalidatePath('/tenders');
@@ -221,7 +229,8 @@ export async function updateTendererAction(formData: unknown): Promise<ActionRes
 
 export async function removeTendererAction(tenderId: number, tendererId: number, clientId?: number): Promise<ActionResult> {
   try {
-    const res = await apiClient.tenders.removeTenderer(tenderId, tendererId);
+    const api = await getAuthorizedApiClient();
+    const res = await api.tenders.removeTenderer(tenderId, tendererId);
     revalidateTag('tenders');
     revalidateTag('clients');
     revalidatePath('/tenders');
@@ -250,7 +259,8 @@ export async function recordPaymentAction(formData: PaymentSchemaType | unknown)
   }
 
   try {
-    const response = await apiClient.tenders.addPayment(result.data);
+    const api = await getAuthorizedApiClient();
+    const response = await api.tenders.addPayment(result.data);
 
     if (response?.ok || (response && 'paymentId' in response)) {
       revalidateTag('tenders');
@@ -280,7 +290,8 @@ export async function recordPaymentAction(formData: PaymentSchemaType | unknown)
 
 export async function fetchTendererOptionsAction(search?: string, pageSize = 25) {
   try {
-    const res = await apiClient.tenderers.getAll(
+    const api = await getAuthorizedApiClient();
+    const res = await api.tenderers.getAll(
       { search: search?.trim() || undefined, pageSize },
       { cache: 'no-store' }
     );
@@ -297,7 +308,8 @@ export async function fetchTendererOptionsAction(search?: string, pageSize = 25)
 
 export async function fetchTenderClosingIndexAction(days: number = 30, utcOffsetMinutes?: number) {
   try {
-    return await apiClient.tenders.getClosingIndex(days, utcOffsetMinutes, { cache: 'no-store' });
+    const api = await getAuthorizedApiClient();
+    return await api.tenders.getClosingIndex(days, utcOffsetMinutes, { cache: 'no-store' });
   } catch (error) {
     console.error('Failed to fetch closing index:', error);
     return [];
@@ -306,7 +318,8 @@ export async function fetchTenderClosingIndexAction(days: number = 30, utcOffset
 
 export async function fetchTendersByDateAction(closingDate?: string, utcOffsetMinutes?: number) {
   try {
-    const res = await apiClient.tenders.getAll(undefined, closingDate, { cache: 'no-store' }, utcOffsetMinutes);
+    const api = await getAuthorizedApiClient();
+    const res = await api.tenders.getAll(undefined, closingDate, { cache: 'no-store' }, utcOffsetMinutes);
     return res.items || [];
   } catch (error) {
     console.error(`Failed to fetch tenders for date ${closingDate}:`, error);

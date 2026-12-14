@@ -178,6 +178,165 @@ export interface AuditLogDto {
   userAgent: string;
   timestampUtc: string;
   performedBy: string;
+  userId?: number | null;
+  username?: string | null;
+  sessionId?: string | null;
+  category?: string;
+  oldValuesJson?: string | null;
+  newValuesJson?: string | null;
+  changedColumns?: string | null;
+  status?: string;
+}
+
+export enum PortalType {
+  AdminPortal = 1,
+  ClientPortal = 2
+}
+
+export enum PermissionCategory {
+  Menu = 1,
+  Tab = 2,
+  Action = 3,
+  DataVisibility = 4
+}
+
+export enum PermissionOverrideEffect {
+  Grant = 1,
+  Deny = 2
+}
+
+export enum DataScopeType {
+  All = 1,
+  OwnOnly = 2,
+  TenantOnly = 3,
+  TenantOwnOnly = 4
+}
+
+export interface DataScopeDto {
+  scopeType: DataScopeType;
+  maxHistoryDays?: number | null;
+}
+
+export interface RoleDataScopeDto {
+  moduleName: string;
+  scopeType: DataScopeType;
+  maxHistoryDays?: number | null;
+}
+
+export interface AuthMeResponse {
+  userId: number;
+  username: string;
+  fullName: string;
+  targetPortal: PortalType;
+  clientId?: number | null;
+  isSystemAdmin: boolean;
+  isTenantAdmin: boolean;
+  currentSessionId?: string | null;
+  roles: string[];
+  permissions: string[];
+  dataScopes: Record<string, DataScopeDto>;
+}
+
+export interface LoginResponse {
+  accessToken: string;
+  refreshToken: string;
+  accessTokenExpiresAtUtc: string;
+  sessionExpiresAtUtc: string;
+  rememberMe: boolean;
+  sessionId: string;
+  user: AuthMeResponse;
+}
+
+export interface RefreshResponse {
+  accessToken: string;
+  refreshToken: string;
+  accessTokenExpiresAtUtc: string;
+  sessionExpiresAtUtc: string;
+  rememberMe: boolean;
+  sessionId: string;
+}
+
+export interface UserSessionDto {
+  id: string;
+  userId: number;
+  username: string;
+  fullName: string;
+  deviceName: string;
+  deviceType: string;
+  browser: string;
+  osInfo: string;
+  ipAddress: string;
+  rememberMe: boolean;
+  loginAtUtc: string;
+  lastActivityAtUtc: string;
+  expiresAtUtc: string;
+  isRevoked: boolean;
+  isCurrent: boolean;
+}
+
+export interface PermissionItemDto {
+  id: number;
+  key: string;
+  targetPortal: PortalType;
+  menuGroup?: string | null;
+  category: PermissionCategory;
+  module: string;
+  displayName: string;
+  description: string;
+  displayOrder: number;
+}
+
+export interface PermissionCatalogResponse {
+  permissions: PermissionItemDto[];
+  scopedModules: string[];
+}
+
+export interface RoleDto {
+  id: number;
+  name: string;
+  description: string;
+  targetPortal: PortalType;
+  clientId?: number | null;
+  isSystemRole: boolean;
+  isSystemAdmin: boolean;
+  isActive: boolean;
+  userCount: number;
+  permissionKeys: string[];
+  dataScopes: RoleDataScopeDto[];
+}
+
+export interface UserRoleSummaryDto {
+  roleId: number;
+  roleName: string;
+}
+
+export interface UserPermissionOverrideDto {
+  permissionKey: string;
+  effect: PermissionOverrideEffect;
+  reason?: string | null;
+}
+
+export interface UserDto {
+  id: number;
+  username: string;
+  fullName: string;
+  email?: string | null;
+  phone?: string | null;
+  targetPortal: PortalType;
+  clientId?: number | null;
+  clientName?: string | null;
+  isSystemAdmin: boolean;
+  isTenantAdmin: boolean;
+  isActive: boolean;
+  mustChangePassword: boolean;
+  failedLoginCount: number;
+  lockoutEndUtc?: string | null;
+  lastLoginAtUtc?: string | null;
+  createdAtUtc: string;
+  roles: UserRoleSummaryDto[];
+  permissionOverrides: UserPermissionOverrideDto[];
+  dataScopes: RoleDataScopeDto[];
+  activeSessionsCount: number;
 }
 
 export interface CashCollectionDto {

@@ -64,6 +64,10 @@ export function Combobox({
   const triggerRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const onSearchFetchRef = useRef(onSearchFetch);
+  onSearchFetchRef.current = onSearchFetch;
+  const initialOptionsRef = useRef(initialOptions);
+  initialOptionsRef.current = initialOptions;
 
   useEffect(() => {
     setMounted(true);
@@ -154,21 +158,22 @@ export function Combobox({
 
   // On-demand server search when onSearchFetch is provided
   useEffect(() => {
-    if (!isOpen || !onSearchFetch) return;
+    if (!isOpen || !onSearchFetchRef.current) return;
 
     const trimmed = search.trim();
     if (!trimmed) {
       if (hasFetched) {
-        setInternalOptions(initialOptions);
+        setInternalOptions(initialOptionsRef.current);
       }
       return;
     }
 
     let cancelled = false;
     const timer = setTimeout(async () => {
+      if (!onSearchFetchRef.current) return;
       setIsLoading(true);
       try {
-        const fetched = await onSearchFetch(trimmed);
+        const fetched = await onSearchFetchRef.current(trimmed);
         if (!cancelled) {
           setInternalOptions(fetched);
         }
@@ -185,7 +190,7 @@ export function Combobox({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [search, isOpen, onSearchFetch, hasFetched, initialOptions]);
+  }, [search, isOpen, hasFetched]);
 
   const selectedOption = useMemo(() => {
     if (value === null || value === undefined || value === '') return null;

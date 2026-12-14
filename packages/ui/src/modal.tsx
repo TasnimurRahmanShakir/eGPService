@@ -27,6 +27,8 @@ export function Modal({
   const overlayRef = React.useRef<HTMLDivElement>(null);
   const cardRef = React.useRef<HTMLDivElement>(null);
   const isMouseDownOnOverlayRef = React.useRef(false);
+  const onCloseRef = React.useRef(onClose);
+  onCloseRef.current = onClose;
   const titleId = React.useId();
 
   useEffect(() => {
@@ -41,7 +43,7 @@ export function Modal({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (e.key === 'Tab' && cardRef.current) {
@@ -67,7 +69,7 @@ export function Modal({
       window.removeEventListener('keydown', handleKeyDown);
       previousActive?.focus?.();
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   if (!isOpen || typeof document === 'undefined') return null;
 

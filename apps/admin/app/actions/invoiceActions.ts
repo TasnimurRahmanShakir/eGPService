@@ -1,8 +1,8 @@
 'use server';
 
 import { revalidatePath, revalidateTag } from 'next/cache';
-import { apiClient } from '@egp/api-client';
 import type { InvoiceDto, CursorPagedResult } from '@egp/api-client';
+import { getAuthorizedApiClient } from '@/lib/api';
 import { formatErrorMessage } from '@/lib/format-error';
 
 export interface ActionResult<T = unknown> {
@@ -24,7 +24,8 @@ export async function fetchInvoicesAction(params?: {
   pageSize?: number;
 }): Promise<CursorPagedResult<InvoiceDto>> {
   try {
-    return await apiClient.invoices.getAll(params, { cache: 'no-store' });
+    const api = await getAuthorizedApiClient();
+    return await api.invoices.getAll(params, { cache: 'no-store' });
   } catch (error) {
     console.error('Failed to fetch invoices:', error);
     return {
@@ -40,7 +41,8 @@ export async function fetchInvoicesAction(params?: {
 
 export async function fetchInvoiceByIdAction(id: number): Promise<InvoiceDto | null> {
   try {
-    return await apiClient.invoices.getById(id, { cache: 'no-store' });
+    const api = await getAuthorizedApiClient();
+    return await api.invoices.getById(id, { cache: 'no-store' });
   } catch (error) {
     console.error(`Failed to fetch invoice #${id}:`, error);
     return null;
@@ -49,7 +51,8 @@ export async function fetchInvoiceByIdAction(id: number): Promise<InvoiceDto | n
 
 export async function syncInvoicesAction(): Promise<ActionResult> {
   try {
-    const res = await apiClient.invoices.sync();
+    const api = await getAuthorizedApiClient();
+    const res = await api.invoices.sync();
     revalidateTag('clients');
     revalidateTag('tenders');
     revalidatePath('/invoices');

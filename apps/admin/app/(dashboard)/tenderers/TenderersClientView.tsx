@@ -7,11 +7,19 @@ import { Button, Badge, DataTable, Modal, type Column } from '@egp/ui';
 import { toast } from 'sonner';
 import type { TendererDto, CursorPagedResult } from '@egp/api-client';
 import { CreateTendererModal, EditTendererModal } from '@/components/tenderers/TendererModals';
-import { fetchTenderersAction, deleteTendererAction } from '@/app/actions/tendererActions';
+import { fetchTenderersAction, deleteTendererAction, revealTendererPasswordAction } from '@/app/actions/tendererActions';
 import { CursorPagination } from '@/components/common/CursorPagination';
 import { formatLocalDate } from '@/lib/date-utils';
+import { useAuth } from '@/context/AuthContext';
 
 export function TenderersClientView({ initialData }: { initialData: CursorPagedResult<TendererDto> }) {
+  const { can } = useAuth();
+  const canCreate = can('action.tenderers.create');
+  const canEdit = can('action.tenderers.edit');
+  const canDelete = can('action.tenderers.delete');
+  const canRevealPassword = can('visibility.tenderers.passwords');
+  const [revealedPasswords, setRevealedPasswords] = useState<Record<number, string>>({});
+  const [revealingId, setRevealingId] = useState<number | null>(null);
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -101,11 +109,29 @@ export function TenderersClientView({ initialData }: { initialData: CursorPagedR
 
   const tenderers = data.items;
 
-  const togglePasswordVisibility = (id: number) => {
-    setVisiblePasswords((prev) => ({
-      ...prev,
-      [id]: !prev[id],
-    }));
+  const togglePasswordVisibility = async (id: number) => {
+    if (!canRevealPassword) return;
+    if (visiblePasswords[id]) {
+      setVisiblePasswords((prev) => ({ ...prev, [id]: false }));
+      return;
+    }
+
+    if (!revealedPasswords[id]) {
+      setRevealingId(id);
+      try {
+        const res = await revealTendererPasswordAction(id);
+        if (res.success && res.password !== undefined) {
+          setRevealedPasswords((prev) => ({ ...prev, [id]: res.password! }));
+        } else {
+          toast.error(res.message || 'Failed to reveal password');
+          return;
+        }
+      } finally {
+        setRevealingId(null);
+      }
+    }
+
+    setVisiblePasswords((prev) => ({ ...prev, [id]: true }));
   };
 
   const handleCopyPassword = (id: number, pwd?: string) => {
@@ -157,6 +183,7 @@ export function TenderersClientView({ initialData }: { initialData: CursorPagedR
       header: 'Password Storage',
       cell: (t) => {
         const isVisible = !!visiblePasswords[t.id];
+        const actualPwd = revealedPasswords[t.id] || t.password;
         return (
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
             {isVisible ? (
@@ -179,12 +206,12 @@ export function TenderersClientView({ initialData }: { initialData: CursorPagedR
                     fontWeight: 600,
                   }}
                 >
-                  {t.password || '—'}
+                  {actualPwd || '—'}
                 </code>
-                {t.password && (
+                {actualPwd && (
                   <button
                     type="button"
-                    onClick={() => handleCopyPassword(t.id, t.password)}
+                    onClick={() => handleCopyPassword(t.id, actualPwd)}
                     title={copiedId === t.id ? 'Copied!' : 'Copy password'}
                     style={{
                       border: 'none',
@@ -206,33 +233,36 @@ export function TenderersClientView({ initialData }: { initialData: CursorPagedR
               </Badge>
             )}
 
-            <button
-              type="button"
-              onClick={() => togglePasswordVisibility(t.id)}
-              title={isVisible ? 'Hide password' : 'Show password'}
-              aria-label={isVisible ? 'Hide password' : 'Show password'}
-              aria-pressed={isVisible}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                border: '1px solid #CBD5E1',
-                backgroundColor: '#FFFFFF',
-                color: isVisible ? '#64748B' : '#0F766E',
-                cursor: 'pointer',
-                padding: '5px 8px',
-                minHeight: '30px',
-                borderRadius: '5px',
-                fontSize: '0.75rem',
-                gap: '3px',
-                transition: 'all 0.15s ease',
-              }}
-            >
-              {isVisible ? <EyeOff size={13} /> : <Eye size={13} />}
-              <span style={{ fontSize: '0.725rem', fontWeight: 600 }}>
-                {isVisible ? 'Hide' : 'Show'}
-              </span>
-            </button>
+            {canRevealPassword && (
+              <button
+                type="button"
+                onClick={() => togglePasswordVisibility(t.id)}
+                disabled={revealingId === t.id}
+                title={isVisible ? 'Hide password' : 'Show password'}
+                aria-label={isVisible ? 'Hide password' : 'Show password'}
+                aria-pressed={isVisible}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  border: '1px solid #CBD5E1',
+                  backgroundColor: '#FFFFFF',
+                  color: isVisible ? '#64748B' : '#0F766E',
+                  cursor: 'pointer',
+                  padding: '5px 8px',
+                  minHeight: '30px',
+                  borderRadius: '5px',
+                  fontSize: '0.75rem',
+                  gap: '3px',
+                  transition: 'all 0.15s ease',
+                }}
+              >
+                {isVisible ? <EyeOff size={13} /> : <Eye size={13} />}
+                <span style={{ fontSize: '0.725rem', fontWeight: 600 }}>
+                  {revealingId === t.id ? '...' : isVisible ? 'Hide' : 'Show'}
+                </span>
+              </button>
+            )}
           </div>
         );
       },
@@ -250,22 +280,26 @@ export function TenderersClientView({ initialData }: { initialData: CursorPagedR
       align: 'right',
       cell: (t) => (
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <Button
-            size="sm"
-            variant="ghost"
-            icon={<Pencil size={15} />}
-            onClick={() => setEditingTenderer(t)}
-            title="Edit License Information"
-            aria-label="Edit License Information"
-          />
-          <Button
-            size="sm"
-            variant="ghost"
-            icon={<Trash2 size={15} style={{ color: '#E11D48' }} />}
-            onClick={() => setDeletingTenderer(t)}
-            title="Delete Unused License"
-            aria-label="Delete Unused License"
-          />
+          {canEdit && (
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={<Pencil size={15} />}
+              onClick={() => setEditingTenderer(t)}
+              title="Edit License Information"
+              aria-label="Edit License Information"
+            />
+          )}
+          {canDelete && (
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={<Trash2 size={15} style={{ color: '#E11D48' }} />}
+              onClick={() => setDeletingTenderer(t)}
+              title="Delete Unused License"
+              aria-label="Delete Unused License"
+            />
+          )}
         </div>
       ),
     },
@@ -281,9 +315,11 @@ export function TenderersClientView({ initialData }: { initialData: CursorPagedR
           searchValue={search}
           onSearchChange={setSearch}
           headerActions={
-            <Button variant="primary" icon={<Plus size={16} />} onClick={() => setIsCreateOpen(true)}>
-              Add License
-            </Button>
+            canCreate ? (
+              <Button variant="primary" icon={<Plus size={16} />} onClick={() => setIsCreateOpen(true)}>
+                Add License
+              </Button>
+            ) : undefined
           }
           emptyTitle="No licenses registered"
           emptySubtitle="Register license accounts to map to tender matrix records."

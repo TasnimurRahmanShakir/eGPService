@@ -1,7 +1,7 @@
 import React, { Suspense } from 'react';
 import type { TenderSaleDto, TenderSaleSummaryDto } from '@egp/api-client';
 import { TenderSalesClientView } from './TenderSalesClientView';
-import { requireAdminRole } from '@/lib/auth-guard';
+import { requirePermission } from '@/lib/auth-guard';
 import { getAuthorizedApiClient } from '@/lib/api';
 
 export const dynamic = 'force-dynamic';
@@ -11,7 +11,7 @@ export default async function TenderSalesPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  await requireAdminRole();
+  await requirePermission('menu.tender_sales');
   const api = await getAuthorizedApiClient();
   const sp = await searchParams;
 

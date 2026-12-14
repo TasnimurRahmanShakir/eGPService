@@ -1,24 +1,22 @@
-export const ADMIN_COOKIE_NAME = 'egp_admin_session';
+export const ACCESS_COOKIE_NAME = 'egp_access_token';
+export const REFRESH_COOKIE_NAME = 'egp_refresh_token';
+export const REMEMBER_COOKIE_NAME = 'egp_remember_me';
 
-function getSecret(): string {
-  const secret = process.env.API_AUTH_SECRET || process.env.ADMIN_SESSION_SECRET;
-  if (!secret || secret.trim() === '') {
-    throw new Error('Security Error: API_AUTH_SECRET is not configured in environment variables.');
-  }
-  return secret.trim();
-}
+// 30 days in seconds for Remember Me
+export const REMEMBER_ME_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 
-function strToUint8(str: string): Uint8Array {
-  return new TextEncoder().encode(str);
-}
-
-function toBase64Url(buf: ArrayBuffer | Uint8Array): string {
-  const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
-  let binary = '';
-  for (let i = 0; i < bytes.byteLength; i++) {
-    binary += String.fromCharCode(bytes[i]);
-  }
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+export interface JwtClaims {
+  sub: string;
+  unique_name: string;
+  name: string;
+  sid: string;
+  sec_stamp: string;
+  portal: number;
+  client_id?: number | null;
+  sys_admin: boolean;
+  tenant_admin: boolean;
+  iat: number;
+  exp: number;
 }
 
 function fromBase64Url(str: string): Uint8Array {
@@ -31,102 +29,78 @@ function fromBase64Url(str: string): Uint8Array {
   return bytes;
 }
 
-async function getHmacKey(): Promise<CryptoKey> {
-  const secret = getSecret();
-  return crypto.subtle.importKey(
-    'raw',
-    strToUint8(secret) as unknown as BufferSource,
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign', 'verify']
-  );
+function getSecret(): string | null {
+  const secret = process.env.API_AUTH_SECRET || process.env.ADMIN_SESSION_SECRET;
+  return secret && secret.trim() !== '' ? secret.trim() : null;
 }
 
-export type SessionRole = 'SuperAdmin' | 'Operator';
-
-export interface SessionPayload {
-  user: string;
-  role: SessionRole;
-  iat: number;
-  exp: number;
-  nonce: string;
-}
-
-/**
- * Creates a cryptographically signed HMAC-SHA256 session token.
- * Payload includes username, role, issuance timestamp, expiration (7 days), and a unique random nonce.
- */
-export async function createSessionToken(username: string, role: SessionRole = 'SuperAdmin'): Promise<string> {
-  const now = Math.floor(Date.now() / 1000);
-  const payload: SessionPayload = {
-    user: username,
-    role,
-    iat: now,
-    exp: now + 7 * 24 * 60 * 60, // 7 days
-    nonce: crypto.randomUUID(),
-  };
-
-  const payloadStr = JSON.stringify(payload);
-  const payloadB64 = toBase64Url(strToUint8(payloadStr));
-
-  const key = await getHmacKey();
-  const signatureBuf = await crypto.subtle.sign(
-    'HMAC',
-    key,
-    strToUint8(payloadB64) as unknown as BufferSource
-  );
-  const signatureB64 = toBase64Url(signatureBuf);
-
-  return `${payloadB64}.${signatureB64}`;
-}
-
-/**
- * Verifies the integrity, HMAC signature, and expiration of the session token.
- * Returns the decoded SessionPayload if valid, or null if invalid/expired.
- */
-export async function getSessionPayload(token: string | undefined | null): Promise<SessionPayload | null> {
+export function decodeJwtPayload(token: string | undefined | null): JwtClaims | null {
   if (!token || typeof token !== 'string') return null;
-
   const parts = token.split('.');
-  if (parts.length !== 2) return null;
-
-  const [payloadB64, signatureB64] = parts;
+  if (parts.length !== 3) return null;
 
   try {
-    const key = await getHmacKey();
-    const signatureBytes = fromBase64Url(signatureB64);
-    const isValid = await crypto.subtle.verify(
-      'HMAC',
-      key,
-      signatureBytes as unknown as BufferSource,
-      strToUint8(payloadB64) as unknown as BufferSource
-    );
-
-    if (!isValid) return null;
-
-    const payloadStr = new TextDecoder().decode(fromBase64Url(payloadB64));
-    const payload: SessionPayload = JSON.parse(payloadStr);
-
-    const now = Math.floor(Date.now() / 1000);
-    if (payload.exp < now) {
-      return null; // Expired
-    }
-
-    if (!payload.role || !payload.user) {
-      return null;
-    }
-
-    return payload;
+    const json = new TextDecoder().decode(fromBase64Url(parts[1]));
+    return JSON.parse(json) as JwtClaims;
   } catch {
     return null;
   }
 }
 
-/**
- * Verifies the integrity, HMAC signature, and expiration of the session token.
- * Returns true only if the token was signed with the server secret and is unexpired.
- */
-export async function verifySessionToken(token: string | undefined | null): Promise<boolean> {
-  const session = await getSessionPayload(token);
-  return session !== null;
+export async function verifyAccessToken(
+  token: string | undefined | null,
+  clockSkewSeconds = 60
+): Promise<JwtClaims | null> {
+  if (!token || typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+
+  const secret = getSecret();
+  if (!secret) {
+    // If secret is not configured in Edge/Next, fall back to structural decode and let .NET validate
+    const decoded = decodeJwtPayload(token);
+    if (!decoded || !decoded.exp) return null;
+    const now = Math.floor(Date.now() / 1000);
+    return decoded.exp + clockSkewSeconds >= now ? decoded : null;
+  }
+
+  try {
+    const encoder = new TextEncoder();
+    const key = await crypto.subtle.importKey(
+      'raw',
+      encoder.encode(secret),
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['verify']
+    );
+
+    const signingInput = `${parts[0]}.${parts[1]}`;
+    const signatureBytes = fromBase64Url(parts[2]);
+    const valid = await crypto.subtle.verify(
+      'HMAC',
+      key,
+      signatureBytes as unknown as BufferSource,
+      encoder.encode(signingInput)
+    );
+    if (!valid) return null;
+
+    const claims = decodeJwtPayload(token);
+    if (!claims || !claims.exp || !claims.sub || !claims.sid) return null;
+
+    const nowUnix = Math.floor(Date.now() / 1000);
+    if (nowUnix > claims.exp + clockSkewSeconds) {
+      return null;
+    }
+
+    return claims;
+  } catch {
+    return null;
+  }
+}
+
+export function isTokenExpiringSoon(token: string | undefined | null, bufferSeconds = 120): boolean {
+  const claims = decodeJwtPayload(token);
+  if (!claims || !claims.exp) return true;
+  const nowUnix = Math.floor(Date.now() / 1000);
+  return claims.exp - nowUnix <= bufferSeconds;
 }

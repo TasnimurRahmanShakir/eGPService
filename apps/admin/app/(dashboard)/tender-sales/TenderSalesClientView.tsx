@@ -9,11 +9,13 @@ import {
   fetchTenderSalesAction,
   fetchTenderSaleSummaryAction,
   deleteTenderSaleAction,
+  auditTenderSalesExportAction,
 } from '@/app/actions/tenderSaleActions';
 import { CursorPagination } from '@/components/common/CursorPagination';
 import { formatLocalDate } from '@/lib/date-utils';
 import { toast } from 'sonner';
 import { Briefcase, Package, TrendingUp, AlertCircle } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
 
 interface TenderSalesClientViewProps {
   initialData: CursorPagedResult<TenderSaleDto>;
@@ -24,6 +26,14 @@ export function TenderSalesClientView({
   initialData,
   initialSummary,
 }: TenderSalesClientViewProps) {
+  const { can } = useAuth();
+  const canCreate = can('action.tender_sales.create');
+  const canEdit = can('action.tender_sales.edit');
+  const canDelete = can('action.tender_sales.delete');
+  const canExportCsv = can('action.tender_sales.export_csv');
+  const canSeeInvestProfit = can('visibility.tender_sales.investment_profit');
+  const canSeePricingDue = can('visibility.tender_sales.pricing_due');
+  const canSeeContact = can('visibility.tender_sales.client_contact');
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -286,6 +296,7 @@ export function TenderSalesClientView({
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    void auditTenderSalesExportAction(sales.length);
   };
 
   return (
@@ -422,26 +433,30 @@ export function TenderSalesClientView({
         </form>
 
         <div className="tender-sales-btn-group">
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={exportToCsv}
-            disabled={sales.length === 0}
-            title="Export all rows to CSV"
-          >
-            Export CSV
-          </Button>
+          {canExportCsv && (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={exportToCsv}
+              disabled={sales.length === 0}
+              title="Export all rows to CSV"
+            >
+              Export CSV
+            </Button>
+          )}
 
-          <Button
-            type="button"
-            variant="primary"
-            onClick={() => {
-              setEditingSale(null);
-              setIsModalOpen(true);
-            }}
-          >
-            + New Tender Sale
-          </Button>
+          {canCreate && (
+            <Button
+              type="button"
+              variant="primary"
+              onClick={() => {
+                setEditingSale(null);
+                setIsModalOpen(true);
+              }}
+            >
+              + New Tender Sale
+            </Button>
+          )}
         </div>
       </div>
 
@@ -594,19 +609,21 @@ export function TenderSalesClientView({
                     </td>
                     <td className="tender-sales-cell-center">
                       <div className="tender-sales-actions-wrapper">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingSale(item);
-                            setIsModalOpen(true);
-                          }}
-                          className="tender-sales-btn-action"
-                          title="Edit Tender Sale"
-                        >
-                          ✎
-                        </button>
+                        {canEdit && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingSale(item);
+                              setIsModalOpen(true);
+                            }}
+                            className="tender-sales-btn-action"
+                            title="Edit Tender Sale"
+                          >
+                            ✎
+                          </button>
+                        )}
 
-                        {item.paid > 0 ? (
+                        {canDelete && (item.paid > 0 ? (
                           <button
                             type="button"
                             className="tender-sales-btn-action"
@@ -633,7 +650,7 @@ export function TenderSalesClientView({
                               <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
                             </svg>
                           </button>
-                        )}
+                        ))}
                       </div>
                     </td>
                   </tr>

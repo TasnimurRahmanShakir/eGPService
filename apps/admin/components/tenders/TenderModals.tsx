@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { Button, Modal, Input, Select, Combobox, MoneyDisplay } from '@egp/ui';
 import { AmountInWords } from '@/components/common/AmountInWords';
+import { useAuth } from '@/context/AuthContext';
 import {
   TenderCreateSchema,
   TenderUpdateSchema,
@@ -678,6 +679,8 @@ interface AddTendererModalProps {
 }
 
 export function AddTendererModal({ isOpen, onClose, tender, defaultClientId }: AddTendererModalProps) {
+  const { can } = useAuth();
+  const canEditCharge = can('action.tenders.edit_charge');
   const [isPending, startTransition] = useTransition();
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -697,7 +700,7 @@ export function AddTendererModal({ isOpen, onClose, tender, defaultClientId }: A
       clientId: initialClientId,
       tendererId: 0,
       mailId: '',
-      chargeAmount: 3000,
+      chargeAmount: canEditCharge ? 3000 : 0,
       lessPercentage: null,
       liquid1Status: null,
       liquid2Status: null,
@@ -728,7 +731,7 @@ export function AddTendererModal({ isOpen, onClose, tender, defaultClientId }: A
         clientId: cId,
         tendererId: 0,
         mailId: '',
-        chargeAmount: 3000,
+        chargeAmount: canEditCharge ? 3000 : 0,
         lessPercentage: null,
         liquid1Status: false,
         liquid2Status: false,
@@ -821,18 +824,20 @@ export function AddTendererModal({ isOpen, onClose, tender, defaultClientId }: A
           />
         </div>
 
-        <div className="modal-form-grid-2">
-          <div>
-            <Input
-              label="Service Charge (৳) *"
-              type="number"
-              step="any"
-              placeholder="2000"
-              {...register('chargeAmount', { valueAsNumber: true })}
-              error={errors.chargeAmount?.message}
-            />
-            <AmountInWords value={watch('chargeAmount')} />
-          </div>
+        <div className={canEditCharge ? 'modal-form-grid-2' : undefined}>
+          {canEditCharge && (
+            <div>
+              <Input
+                label="Service Charge (৳) *"
+                type="number"
+                step="any"
+                placeholder="2000"
+                {...register('chargeAmount', { valueAsNumber: true })}
+                error={errors.chargeAmount?.message}
+              />
+              <AmountInWords value={watch('chargeAmount')} />
+            </div>
+          )}
           <Input
             label="e-GP Mail ID (Optional)"
             placeholder="e.g. tender@company.com"
@@ -957,6 +962,8 @@ interface EditTendererModalProps {
 }
 
 export function EditTendererModal({ isOpen, onClose, tenderId, mapping }: EditTendererModalProps) {
+  const { can } = useAuth();
+  const canEditCharge = can('action.tenders.edit_charge');
   const [isPending, startTransition] = useTransition();
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -1055,17 +1062,19 @@ export function EditTendererModal({ isOpen, onClose, tenderId, mapping }: EditTe
           </div>
         )}
 
-        <div className="modal-form-grid-2">
-          <div>
-            <Input
-              label="Service Charge (৳) *"
-              type="number"
-              step="any"
-              {...register('chargeAmount', { valueAsNumber: true })}
-              error={errors.chargeAmount?.message}
-            />
-            <AmountInWords value={watch('chargeAmount')} />
-          </div>
+        <div className={canEditCharge ? 'modal-form-grid-2' : undefined}>
+          {canEditCharge && (
+            <div>
+              <Input
+                label="Service Charge (৳) *"
+                type="number"
+                step="any"
+                {...register('chargeAmount', { valueAsNumber: true })}
+                error={errors.chargeAmount?.message}
+              />
+              <AmountInWords value={watch('chargeAmount')} />
+            </div>
+          )}
           <Input
             label="Password Status Override"
             placeholder="OK / NA / Custom note"

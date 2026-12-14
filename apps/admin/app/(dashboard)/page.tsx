@@ -11,18 +11,20 @@ import {
 } from 'lucide-react';
 import { RecentTendersTable } from '@/components/dashboard/RecentTendersTable';
 import { LocalDateText } from '@/components/common/LocalDateText';
-import { requireAdminRole } from '@/lib/auth-guard';
+import { requirePermission, hasPermission } from '@/lib/auth-guard';
 import { getAuthorizedApiClient } from '@/lib/api';
 
 export const dynamic = 'force-dynamic';
 
-async function getDashboardData() {
+async function getDashboardData(canViewAudit: boolean) {
   try {
     const api = await getAuthorizedApiClient();
     const [clientsRes, tendersRes, auditLogs] = await Promise.all([
       api.clients.getAll({ pageSize: 100 }, { next: { tags: ['clients'], revalidate: 0 } }).catch(() => ({ items: [] as ClientDto[], totalCount: 0 })),
       api.tenders.getAll({ pageSize: 100 }, undefined, { next: { tags: ['tenders'], revalidate: 0 } }).catch(() => ({ items: [] as TenderDto[], totalCount: 0 })),
-      api.auditLogs.getLogs({ pageSize: 5 }, { next: { revalidate: 0 } }).catch(() => []),
+      canViewAudit
+        ? api.auditLogs.getLogs({ pageSize: 5 }, { next: { revalidate: 0 } }).catch(() => [])
+        : Promise.resolve([]),
     ]);
     return {
       clients: clientsRes.items || [],
@@ -35,8 +37,10 @@ async function getDashboardData() {
 }
 
 export default async function AdminDashboardOverview() {
-  await requireAdminRole();
-  const { clients, tenders, auditLogs } = await getDashboardData();
+  const me = await requirePermission('menu.overview');
+  const canSeeFinancialKpis = hasPermission(me, 'visibility.overview.financial_kpis');
+  const canSeeAuditStream = hasPermission(me, 'visibility.overview.audit_stream') && hasPermission(me, 'action.audit_logs.view');
+  const { clients, tenders, auditLogs } = await getDashboardData(canSeeAuditStream);
 
   const totalClients = clients.length;
   const solutionSubscribers = clients.filter((c) => c.hasPurchasedSolution).length;
@@ -85,31 +89,35 @@ export default async function AdminDashboardOverview() {
           </div>
         </div>
 
-        <div style={{ padding: '0.7rem 0.95rem', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600 }}>Collected Revenue</span>
-            <CreditCard size={15} style={{ color: '#0F766E' }} />
-          </div>
-          <div style={{ marginTop: '0.15rem' }}>
-            <MoneyDisplay amount={totalPayment} type="advance" size="md" />
-          </div>
-          <div style={{ fontSize: '0.7rem', color: '#64748B', marginTop: '0.1rem' }}>
-            Total received across clients
-          </div>
-        </div>
+        {canSeeFinancialKpis && (
+          <>
+            <div style={{ padding: '0.7rem 0.95rem', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600 }}>Collected Revenue</span>
+                <CreditCard size={15} style={{ color: '#0F766E' }} />
+              </div>
+              <div style={{ marginTop: '0.15rem' }}>
+                <MoneyDisplay amount={totalPayment} type="advance" size="md" />
+              </div>
+              <div style={{ fontSize: '0.7rem', color: '#64748B', marginTop: '0.1rem' }}>
+                Total received across clients
+              </div>
+            </div>
 
-        <div style={{ padding: '0.7rem 0.95rem', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600 }}>Total Outstanding Due</span>
-            <AlertCircle size={15} style={{ color: '#BE123C' }} />
-          </div>
-          <div style={{ marginTop: '0.15rem' }}>
-            <MoneyDisplay amount={totalDue} type="due" size="md" />
-          </div>
-          <div style={{ fontSize: '0.7rem', color: '#BE123C', marginTop: '0.1rem', fontWeight: 500 }}>
-            Receivable across clients
-          </div>
-        </div>
+            <div style={{ padding: '0.7rem 0.95rem', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600 }}>Total Outstanding Due</span>
+                <AlertCircle size={15} style={{ color: '#BE123C' }} />
+              </div>
+              <div style={{ marginTop: '0.15rem' }}>
+                <MoneyDisplay amount={totalDue} type="due" size="md" />
+              </div>
+              <div style={{ fontSize: '0.7rem', color: '#BE123C', marginTop: '0.1rem', fontWeight: 500 }}>
+                Receivable across clients
+              </div>
+            </div>
+          </>
+        )}
       </div>
 
       {/* Quick Access & Recent Section */}
@@ -127,7 +135,8 @@ export default async function AdminDashboardOverview() {
         </div>
 
         {/* Audit Stream Preview */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+        {canSeeAuditStream && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: '#1F2937' }}>Live Audit Stream</h3>
             <Link href="/audit-logs" style={{ fontSize: '0.825rem', color: '#0F766E', textDecoration: 'none', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.2rem' }}>
@@ -162,6 +171,7 @@ export default async function AdminDashboardOverview() {
             )}
           </div>
         </div>
+        )}
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 import React, { Suspense } from 'react';
 import type { TenderDto, TenderClosingIndexDto } from '@egp/api-client';
 import { TendersClientView } from './TendersClientView';
-import { getCurrentSession } from '@/lib/auth-guard';
+import { requirePermission } from '@/lib/auth-guard';
 import { getAuthorizedApiClient } from '@/lib/api';
 
 export const dynamic = 'force-dynamic';
@@ -9,8 +9,7 @@ export const dynamic = 'force-dynamic';
 const BD_TZ_OFFSET_MINUTES = 360;
 
 export default async function TendersPage() {
-  const session = await getCurrentSession();
-  const userRole = session?.role || 'SuperAdmin';
+  await requirePermission('menu.tenders');
   const api = await getAuthorizedApiClient();
 
   const bdNow = new Date(Date.now() + BD_TZ_OFFSET_MINUTES * 60 * 1000);
@@ -44,7 +43,6 @@ export default async function TendersPage() {
           initialClosingIndex={closingIndex}
           initialTenders={initialTenders}
           defaultDate={todayStr}
-          userRole={userRole}
         />
       </Suspense>
     </div>

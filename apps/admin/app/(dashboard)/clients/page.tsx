@@ -2,7 +2,7 @@ import React, { Suspense } from 'react';
 import type { ClientDto, CursorPagedResult } from '@egp/api-client';
 import { ClientsClientView } from './ClientsClientView';
 import { getAuthorizedApiClient } from '@/lib/api';
-import { getCurrentSession } from '@/lib/auth-guard';
+import { requirePermission } from '@/lib/auth-guard';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,8 +11,7 @@ export default async function ClientsPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const session = await getCurrentSession();
-  const userRole = session?.role || 'SuperAdmin';
+  await requirePermission('menu.clients');
   const api = await getAuthorizedApiClient();
   const sp = await searchParams;
 
@@ -45,7 +44,7 @@ export default async function ClientsPage({
       </div>
 
       <Suspense fallback={<div style={{ color: '#94a3b8', padding: '2rem' }}>Loading clients...</div>}>
-        <ClientsClientView initialData={initialData} userRole={userRole} />
+        <ClientsClientView initialData={initialData} />
       </Suspense>
     </div>
   );

@@ -2,6 +2,7 @@ import React, { Suspense } from 'react';
 import type { TendererDto, CursorPagedResult } from '@egp/api-client';
 import { TenderersClientView } from './TenderersClientView';
 import { getAuthorizedApiClient } from '@/lib/api';
+import { requirePermission } from '@/lib/auth-guard';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,6 +11,7 @@ export default async function TenderersPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
+  await requirePermission('menu.tenderers');
   const api = await getAuthorizedApiClient();
   const sp = await searchParams;
 

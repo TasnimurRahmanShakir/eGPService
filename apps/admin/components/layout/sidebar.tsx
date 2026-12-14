@@ -19,22 +19,59 @@ import {
   TrendingUp,
   Receipt,
   Landmark,
+  Laptop,
+  MonitorSmartphone,
 } from 'lucide-react';
+import type { AuthMeResponse } from '@egp/api-client';
 import { setSidebarCookie } from '../../app/actions/sidebarActions';
 import { InstallAppMenuButton } from '@/components/layout/InstallAppMenuButton';
 import { logoutAction } from '../../app/actions/authActions';
-import type { SessionRole } from '@/lib/auth-crypto';
 
-const NAV_ITEMS = [
-  { label: 'Overview', href: '/', icon: LayoutDashboard },
-  { label: 'Clients', href: '/clients', icon: Users },
-  { label: 'Invoices', href: '/invoices', icon: Receipt },
-  { label: 'Cash Collection', href: '/cash-collection', icon: WalletCards },
-  { label: 'Tender Sales', href: '/tender-sales', icon: TrendingUp },
-  { label: 'Tenders (Excel)', href: '/tenders', icon: FileSpreadsheet },
-  { label: 'e-GP Licenses', href: '/tenderers', icon: KeyRound },
-  { label: 'Bank & MFS', href: '/payment-accounts', icon: Landmark },
-  { label: 'Audit Trail', href: '/audit-logs', icon: History },
+interface NavMenuItem {
+  label: string;
+  href: string;
+  permission: string;
+  icon: React.ComponentType<{ size?: number; className?: string }>;
+}
+
+interface NavMenuGroup {
+  groupLabel: string;
+  items: NavMenuItem[];
+}
+
+// Menu groups are purely for visual organization (no group-level permissions)
+const NAV_GROUPS: NavMenuGroup[] = [
+  {
+    groupLabel: 'Main',
+    items: [
+      { label: 'Overview', href: '/', permission: 'menu.overview', icon: LayoutDashboard },
+    ],
+  },
+  {
+    groupLabel: 'Operations',
+    items: [
+      { label: 'Clients', href: '/clients', permission: 'menu.clients', icon: Users },
+      { label: 'Tenders (Excel)', href: '/tenders', permission: 'menu.tenders', icon: FileSpreadsheet },
+      { label: 'e-GP Licenses', href: '/tenderers', permission: 'menu.tenderers', icon: KeyRound },
+    ],
+  },
+  {
+    groupLabel: 'Billing & Finance',
+    items: [
+      { label: 'Invoices', href: '/invoices', permission: 'menu.invoices', icon: Receipt },
+      { label: 'Cash Collection', href: '/cash-collection', permission: 'menu.cash_collection', icon: WalletCards },
+      { label: 'Tender Sales', href: '/tender-sales', permission: 'menu.tender_sales', icon: TrendingUp },
+      { label: 'Bank & MFS', href: '/payment-accounts', permission: 'menu.payment_accounts', icon: Landmark },
+    ],
+  },
+  {
+    groupLabel: 'Security & Governance',
+    items: [
+      { label: 'Audit Trail', href: '/audit-logs', permission: 'menu.audit_logs', icon: History },
+      { label: 'Access Control', href: '/access-control', permission: 'menu.access_control', icon: ShieldCheck },
+      { label: 'Active Devices', href: '/devices', permission: 'menu.devices', icon: MonitorSmartphone },
+    ],
+  },
 ];
 
 export interface AdminSidebarProps {
@@ -42,8 +79,7 @@ export interface AdminSidebarProps {
   onToggleCollapse?: () => void;
   isMobileOpen?: boolean;
   onCloseMobile?: () => void;
-  userRole?: SessionRole;
-  username?: string;
+  auth: AuthMeResponse;
 }
 
 export function AdminSidebar({
@@ -51,15 +87,19 @@ export function AdminSidebar({
   onToggleCollapse,
   isMobileOpen = false,
   onCloseMobile,
-  userRole = 'SuperAdmin',
-  username = 'admin',
+  auth,
 }: AdminSidebarProps) {
   const pathname = usePathname();
+  const permSet = new Set(auth.permissions || []);
 
-  // If role is Operator, only permit Clients, Tenders, and e-GP Licenses
-  const visibleNavItems = userRole === 'Operator'
-    ? NAV_ITEMS.filter((item) => ['/clients', '/tenders', '/tenderers'].includes(item.href))
-    : NAV_ITEMS;
+  const visibleGroups = NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => auth.isSystemAdmin || permSet.has(item.permission)),
+  })).filter((group) => group.items.length > 0);
+
+  const primaryRoleLabel = auth.isSystemAdmin
+    ? 'SYSTEM ADMIN'
+    : (auth.roles?.[0]?.toUpperCase() || 'USER');
 
   return (
     <aside className={`admin-sidebar ${isCollapsed ? 'collapsed' : ''} ${isMobileOpen ? 'mobile-open' : ''}`}>
@@ -90,13 +130,22 @@ export function AdminSidebar({
           </div>
           <div className="sidebar-text-hide" style={{ minWidth: 0 }}>
             <h2 className="brand-title">e-GP Tender BD</h2>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span className="brand-subtitle">{username}</span>
-              {userRole === 'Operator' && (
-                <span style={{ fontSize: '0.65rem', padding: '1px 5px', borderRadius: '4px', backgroundColor: '#FEF3C7', color: '#92400E', fontWeight: 700 }}>
-                  OPERATOR
-                </span>
-              )}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+              <span className="brand-subtitle" title={auth.fullName}>
+                {auth.username}
+              </span>
+              <span
+                style={{
+                  fontSize: '0.6rem',
+                  padding: '1px 5px',
+                  borderRadius: '4px',
+                  backgroundColor: auth.isSystemAdmin ? '#ECFDF5' : '#EEF2FF',
+                  color: auth.isSystemAdmin ? '#065F46' : '#3730A3',
+                  fontWeight: 700,
+                }}
+              >
+                {primaryRoleLabel}
+              </span>
             </div>
           </div>
         </div>
@@ -128,32 +177,47 @@ export function AdminSidebar({
         )}
       </div>
 
-      {/* Navigation Links */}
+      {/* Grouped Navigation Links */}
       <nav className="sidebar-nav-container">
-        <div className="sidebar-nav-label sidebar-text-hide">Main Menu</div>
-        {visibleNavItems.map((item) => {
-          const isActive = pathname === item.href;
-          const Icon = item.icon;
+        {visibleGroups.map((group) => (
+          <div key={group.groupLabel} style={{ marginBottom: '0.5rem' }}>
+            <div className="sidebar-nav-label sidebar-text-hide">{group.groupLabel}</div>
+            {group.items.map((item) => {
+              const isActive = pathname === item.href;
+              const Icon = item.icon;
 
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={onCloseMobile}
-              title={isCollapsed ? item.label : undefined}
-              className={`sidebar-nav-link ${isActive ? 'active' : ''}`}
-            >
-              <Icon size={19} className="sidebar-nav-icon" />
-              <span className="sidebar-text-hide">{item.label}</span>
-            </Link>
-          );
-        })}
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={onCloseMobile}
+                  title={isCollapsed ? item.label : undefined}
+                  className={`sidebar-nav-link ${isActive ? 'active' : ''}`}
+                >
+                  <Icon size={19} className="sidebar-nav-icon" />
+                  <span className="sidebar-text-hide">{item.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        ))}
       </nav>
 
-      {/* Footer / Install App & Sign Out */}
-      <div className="sidebar-footer" style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+      {/* Footer / My Devices, Install App & Sign Out */}
+      <div className="sidebar-footer" style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+        <Link
+          href="/my-devices"
+          onClick={onCloseMobile}
+          title={isCollapsed ? 'My Devices & Security' : undefined}
+          className={`sidebar-nav-link ${pathname === '/my-devices' ? 'active' : ''}`}
+          style={{ margin: 0 }}
+        >
+          <Laptop size={17} className="sidebar-nav-icon" />
+          <span className="sidebar-text-hide">My Devices &amp; Security</span>
+        </Link>
+
         <InstallAppMenuButton onAfterClick={onCloseMobile} />
-        {/* Sign Out Button */}
+
         <button
           type="button"
           onClick={() => logoutAction()}
@@ -171,25 +235,21 @@ export function AdminSidebar({
 
 export function AdminLayoutWrapper({
   initialCollapsed = false,
-  userRole = 'SuperAdmin',
-  username = 'admin',
+  auth,
   children,
 }: {
   initialCollapsed?: boolean;
-  userRole?: SessionRole;
-  username?: string;
+  auth: AuthMeResponse;
   children: React.ReactNode;
 }) {
   const [isCollapsed, setIsCollapsed] = useState(initialCollapsed);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const pathname = usePathname();
 
-  // Close mobile drawer on route navigation
   useEffect(() => {
     setIsMobileOpen(false);
   }, [pathname]);
 
-  // Lock body scroll when mobile drawer is open
   useEffect(() => {
     if (!isMobileOpen) return;
     const prevOverflow = document.body.style.overflow;
@@ -199,7 +259,6 @@ export function AdminLayoutWrapper({
     };
   }, [isMobileOpen]);
 
-  // Handle escape key to close mobile drawer
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setIsMobileOpen(false);
@@ -211,23 +270,19 @@ export function AdminLayoutWrapper({
   const handleToggleCollapse = async () => {
     const next = !isCollapsed;
     setIsCollapsed(next);
-    // Persist in server cookie
     try {
       await setSidebarCookie(next);
     } catch {
-      // Fallback: document.cookie if server action fails
       document.cookie = `egp-sidebar-collapsed=${next}; path=/; max-age=31536000; SameSite=Lax`;
     }
   };
 
-  // If on /login page, render clean login view without admin shell (after all hooks run)
   if (pathname === '/login') {
     return <div className="admin-login-layout">{children}</div>;
   }
 
   return (
     <div className="admin-shell-layout">
-      {/* Mobile Drawer Backdrop */}
       {isMobileOpen && (
         <div
           className="mobile-backdrop"
@@ -236,19 +291,15 @@ export function AdminLayoutWrapper({
         />
       )}
 
-      {/* Responsive Collapsible Sidebar */}
       <AdminSidebar
         isCollapsed={isCollapsed}
         onToggleCollapse={handleToggleCollapse}
         isMobileOpen={isMobileOpen}
         onCloseMobile={() => setIsMobileOpen(false)}
-        userRole={userRole}
-        username={username}
+        auth={auth}
       />
 
-      {/* Main Content Column */}
       <div className="admin-main-column">
-        {/* Mobile Top Navbar (screens < 1024px) */}
         <header className="mobile-top-bar">
           <button
             type="button"
@@ -287,11 +338,10 @@ export function AdminLayoutWrapper({
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.7rem', color: 'var(--success, #047857)', backgroundColor: 'var(--success-bg, #ECFDF5)', padding: '3px 8px', borderRadius: '12px', border: '1px solid var(--success-border, #A7F3D0)' }}>
             <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: 'var(--success, #047857)' }} />
-            <span>Online</span>
+            <span>{auth.username}</span>
           </div>
         </header>
 
-        {/* Scrollable Main Content */}
         <main className="admin-main-scroll-content">
           {children}
         </main>

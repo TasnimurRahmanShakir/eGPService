@@ -21,7 +21,7 @@ import { formatLocalDate, formatLocalTime } from '@/lib/date-utils';
 
 interface TenderExcelMatrixProps {
   tenders: TenderDto[];
-  userRole?: 'SuperAdmin' | 'Operator';
+  showFinancials?: boolean;
   onEditTender?: (tender: TenderDto) => void;
   onDeleteTender?: (tender: TenderDto) => void;
   onAddClient?: (tender: TenderDto) => void;
@@ -34,7 +34,7 @@ interface TenderExcelMatrixProps {
 
 export function TenderExcelMatrix({
   tenders,
-  userRole = 'SuperAdmin',
+  showFinancials = true,
   onEditTender,
   onDeleteTender,
   onAddClient,
@@ -44,7 +44,7 @@ export function TenderExcelMatrix({
   onEditTenderer,
   onRemoveTenderer,
 }: TenderExcelMatrixProps) {
-  const isOperator = userRole === 'Operator';
+  const isOperator = !showFinancials;
   const [showPasswords, setShowPasswords] = useState<Record<string, boolean>>({});
   const [viewingRemarks, setViewingRemarks] = useState<{
     tendererName: string;

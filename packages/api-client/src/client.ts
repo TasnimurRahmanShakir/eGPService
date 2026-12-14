@@ -14,7 +14,17 @@ import {
   TenderSaleSummaryDto,
   TenderSaleCashCollectionDto,
   InvoiceDto,
-  PaymentAccountDto
+  PaymentAccountDto,
+  AuthMeResponse,
+  LoginResponse,
+  RefreshResponse,
+  UserSessionDto,
+  PermissionCatalogResponse,
+  RoleDto,
+  RoleDataScopeDto,
+  UserDto,
+  UserPermissionOverrideDto,
+  PortalType
 } from './types';
 import type {
   ClientCreateInput,
@@ -94,38 +104,9 @@ export function createApiClient(customBaseUrl?: string, customHeaders?: Record<s
       }
     }
 
-    let authHeader = customHeaders?.Authorization;
-    let roleHeader = customHeaders?.['X-User-Role'];
-
-    if (!authHeader && typeof window === 'undefined') {
-      const secret = process.env.API_AUTH_SECRET || process.env.ADMIN_SESSION_SECRET;
-      if (secret) {
-        try {
-          // eslint-disable-next-line @typescript-eslint/no-require-imports
-          const crypto = require('crypto');
-          const now = Math.floor(Date.now() / 1000);
-          const payload = {
-            user: 'admin',
-            role: 'SuperAdmin',
-            iat: now,
-            exp: now + 3600,
-            nonce: crypto.randomUUID()
-          };
-          const pB64 = Buffer.from(JSON.stringify(payload)).toString('base64url');
-          const sig = crypto.createHmac('sha256', secret.trim()).update(pB64).digest('base64url');
-          authHeader = `Bearer ${pB64}.${sig}`;
-          if (!roleHeader) roleHeader = 'SuperAdmin';
-        } catch {
-          // fallback
-        }
-      }
-    }
-
     const defaultHeaders: Record<string, string> = {
       'Content-Type': 'application/json',
       Accept: 'application/json, application/problem+json',
-      ...(authHeader ? { Authorization: authHeader } : {}),
-      ...(roleHeader ? { 'X-User-Role': roleHeader } : {}),
       ...customHeaders,
     };
 
@@ -364,6 +345,10 @@ export function createApiClient(customBaseUrl?: string, customHeaders?: Record<s
       delete: (id: number) =>
         request<{ message: string; ok: boolean }>(`/tenderers/${id}`, {
           method: 'DELETE'
+        }),
+      revealPassword: (id: number) =>
+        request<{ id: number; password: string }>(`/tenderers/${id}/password`, {
+          cache: 'no-store'
         })
     },
 
@@ -449,10 +434,30 @@ export function createApiClient(customBaseUrl?: string, customHeaders?: Record<s
           ...options,
           params: { ...options?.params, ...params }
         }),
+      auditExport: (rowCount: number) =>
+        request<{ ok: boolean }>('/tendersales/audit-export', {
+          method: 'POST',
+          body: JSON.stringify({ rowCount })
+        }),
     },
 
     auditLogs: {
-      getLogs: (params?: { moduleName?: string; recordId?: number; pageNumber?: number; pageSize?: number; cursor?: number }, options?: RequestOptions) =>
+      getLogs: (
+        params?: {
+          moduleName?: string;
+          recordId?: number;
+          pageNumber?: number;
+          pageSize?: number;
+          cursor?: number;
+          category?: string;
+          actionType?: string;
+          performedBy?: string;
+          search?: string;
+          fromDate?: string;
+          toDate?: string;
+        },
+        options?: RequestOptions
+      ) =>
         request<AuditLogDto[]>('/auditlogs', {
           ...options,
           params: { ...options?.params, ...params }
@@ -505,6 +510,162 @@ export function createApiClient(customBaseUrl?: string, customHeaders?: Record<s
       delete: (id: number) =>
         request<void>(`/paymentaccounts/${id}`, {
           method: 'DELETE'
+        })
+    },
+
+    auth: {
+      login: (data: { username: string; password: string; rememberMe: boolean; portal?: PortalType }) =>
+        request<LoginResponse>('/auth/login', {
+          method: 'POST',
+          body: JSON.stringify(data),
+          cache: 'no-store'
+        }),
+      refresh: (refreshToken: string) =>
+        request<RefreshResponse>('/auth/refresh', {
+          method: 'POST',
+          body: JSON.stringify({ refreshToken }),
+          cache: 'no-store'
+        }),
+      logout: () =>
+        request<{ message: string }>('/auth/logout', {
+          method: 'POST',
+          cache: 'no-store'
+        }),
+      me: (options?: RequestOptions) =>
+        request<AuthMeResponse>('/auth/me', {
+          ...options,
+          cache: 'no-store'
+        }),
+      changePassword: (data: { currentPassword: string; newPassword: string; revokeOtherSessions: boolean }) =>
+        request<{ message: string; accessToken?: string; accessTokenExpiresAtUtc?: string }>('/auth/change-password', {
+          method: 'POST',
+          body: JSON.stringify(data)
+        }),
+      getMySessions: () =>
+        request<UserSessionDto[]>('/auth/sessions', { cache: 'no-store' }),
+      revokeMySession: (sessionId: string) =>
+        request<{ message: string }>(`/auth/sessions/${sessionId}`, { method: 'DELETE' }),
+      revokeOtherSessions: () =>
+        request<{ message: string; revokedCount: number }>('/auth/sessions/revoke-others', { method: 'POST' })
+    },
+
+    permissions: {
+      getCatalog: (portal?: PortalType) =>
+        request<PermissionCatalogResponse>('/permissions', {
+          params: portal !== undefined ? { portal } : undefined,
+          cache: 'no-store'
+        })
+    },
+
+    roles: {
+      getAll: (portal?: PortalType) =>
+        request<RoleDto[]>('/roles', {
+          params: portal !== undefined ? { portal } : undefined,
+          cache: 'no-store'
+        }),
+      create: (data: {
+        name: string;
+        description?: string;
+        targetPortal: PortalType;
+        clientId?: number | null;
+        isActive: boolean;
+        permissionKeys: string[];
+        dataScopes: RoleDataScopeDto[];
+      }) =>
+        request<{ id: number; message: string }>('/roles', {
+          method: 'POST',
+          body: JSON.stringify(data)
+        }),
+      update: (
+        id: number,
+        data: {
+          name: string;
+          description?: string;
+          targetPortal: PortalType;
+          clientId?: number | null;
+          isActive: boolean;
+          permissionKeys: string[];
+          dataScopes: RoleDataScopeDto[];
+        }
+      ) =>
+        request<{ message: string }>(`/roles/${id}`, {
+          method: 'PUT',
+          body: JSON.stringify(data)
+        }),
+      delete: (id: number) =>
+        request<{ message: string }>(`/roles/${id}`, { method: 'DELETE' })
+    },
+
+    users: {
+      getAll: (portal?: PortalType) =>
+        request<UserDto[]>('/users', {
+          params: portal !== undefined ? { portal } : undefined,
+          cache: 'no-store'
+        }),
+      create: (data: {
+        username: string;
+        password: string;
+        fullName: string;
+        email?: string;
+        phone?: string;
+        targetPortal?: PortalType;
+        clientId?: number | null;
+        isSystemAdmin?: boolean;
+        isTenantAdmin?: boolean;
+        isActive?: boolean;
+        mustChangePassword?: boolean;
+        roleIds: number[];
+      }) =>
+        request<{ id: number; message: string }>('/users', {
+          method: 'POST',
+          body: JSON.stringify(data)
+        }),
+      update: (
+        id: number,
+        data: {
+          fullName: string;
+          email?: string;
+          phone?: string;
+          isSystemAdmin: boolean;
+          roleIds: number[];
+        }
+      ) =>
+        request<{ message: string }>(`/users/${id}`, {
+          method: 'PUT',
+          body: JSON.stringify(data)
+        }),
+      toggleStatus: (id: number, isActive: boolean) =>
+        request<{ message: string }>(`/users/${id}/status`, {
+          method: 'PATCH',
+          body: JSON.stringify({ isActive })
+        }),
+      resetPassword: (id: number, newPassword: string, mustChangePassword = false) =>
+        request<{ message: string }>(`/users/${id}/reset-password`, {
+          method: 'POST',
+          body: JSON.stringify({ newPassword, mustChangePassword })
+        }),
+      updatePermissions: (id: number, overrides: UserPermissionOverrideDto[]) =>
+        request<{ message: string }>(`/users/${id}/permissions`, {
+          method: 'PUT',
+          body: JSON.stringify({ overrides })
+        }),
+      updateScopes: (id: number, dataScopes: RoleDataScopeDto[]) =>
+        request<{ message: string }>(`/users/${id}/scopes`, {
+          method: 'PUT',
+          body: JSON.stringify({ dataScopes })
+        })
+    },
+
+    sessions: {
+      getAll: (params?: { userId?: number; activeOnly?: boolean }) =>
+        request<UserSessionDto[]>('/sessions', {
+          params,
+          cache: 'no-store'
+        }),
+      revoke: (sessionId: string, reason?: string) =>
+        request<{ message: string }>(`/sessions/${sessionId}`, {
+          method: 'DELETE',
+          params: reason ? { reason } : undefined
         })
     }
   };
