@@ -38,9 +38,10 @@ export function TenderDateDictionaryList({
 
     const calculateFit = () => {
       const totalWidth = el.clientWidth;
-      // Reserve space for: All Active tab (~120px), Custom Date (~145px), More button (~110px), padding/gaps (~45px)
-      const reservedWithoutMore = 290;
-      const avgTabWidth = 142;
+      // Reserve space for: All Active tab (~130px), Custom Date (~165px), padding/gaps (~45px)
+      const reservedWithoutMore = 340;
+      const moreButtonWidth = 145;
+      const avgTabWidth = 162;
 
       const maxWithoutMore = Math.floor((totalWidth - reservedWithoutMore) / avgTabWidth);
       if (totalWidth < 640) {
@@ -48,8 +49,8 @@ export function TenderDateDictionaryList({
       } else if (indexItems.length <= maxWithoutMore) {
         setVisibleCount(Math.max(0, indexItems.length));
       } else {
-        const availableForDates = Math.max(0, totalWidth - (reservedWithoutMore + 115));
-        setVisibleCount(Math.max(1, Math.floor(availableForDates / avgTabWidth)));
+        const availableForDates = Math.max(0, totalWidth - (reservedWithoutMore + moreButtonWidth));
+        setVisibleCount(Math.max(0, Math.floor(availableForDates / avgTabWidth)));
       }
     };
 
@@ -122,6 +123,7 @@ export function TenderDateDictionaryList({
         style={{
           display: 'flex',
           alignItems: 'flex-end',
+          flexWrap: 'wrap',
           gap: '0.25rem',
           flex: 1,
           minWidth: 0,
