@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { MoneyDisplay, Modal, Button } from '@egp/ui';
 import type { TenderDto, TendererMappingDto } from '@egp/api-client';
-import { formatLocalDate, formatLocalTime } from '@/lib/date-utils';
+import { formatLocalTime } from '@/lib/date-utils';
 
 interface TenderExcelMatrixProps {
   tenders: TenderDto[];
@@ -264,7 +264,7 @@ export function TenderExcelMatrix({
                   <span>{tender.department}</span>
                 </div>
 
-                {/* <div
+                <div
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -282,9 +282,9 @@ export function TenderExcelMatrix({
                 >
                   <Clock size={13} style={{ color: '#BE123C' }} />
                   <span>
-                    Closing: {formatLocalDate(tender.closingDateTimeUtc)} {formatLocalTime(tender.closingDateTimeUtc, { hour: '2-digit', minute: '2-digit' })}
+                    Closing: {formatLocalTime(tender.closingDateTimeUtc, { hour: '2-digit', minute: '2-digit' })}
                   </span>
-                </div> */}
+                </div>
 
                 {tender.liquidAssetAmount > 0 && (
                   <div
