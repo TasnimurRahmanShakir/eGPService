@@ -36,13 +36,6 @@ export default async function ClientsPage({
 
   return (
     <div className="admin-page-container">
-      {/* Page Header */}
-      <div>
-        <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: '#1F2937', letterSpacing: '-0.02em' }}>
-          Client Management
-        </h1>
-      </div>
-
       <Suspense fallback={<div style={{ color: '#94a3b8', padding: '2rem' }}>Loading clients...</div>}>
         <ClientsClientView initialData={initialData} />
       </Suspense>

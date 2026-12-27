@@ -55,6 +55,7 @@ export function InvoicesClientView({ initialData }: InvoicesClientViewProps) {
   const [showItemsMap, setShowItemsMap] = useState<Record<number, boolean>>({});
   const [isLoading, startLoading] = useTransition();
   const [isSyncing, startSync] = useTransition();
+  const [showSummary, setShowSummary] = useState(true);
 
   // Debounce search input
   useEffect(() => {
@@ -455,72 +456,122 @@ export function InvoicesClientView({ initialData }: InvoicesClientViewProps) {
     },
   ];
 
+  const collectionPct =
+    totalInvoicedAmount > 0 ? Math.round((totalPaidAmount / totalInvoicedAmount) * 100) : 0;
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', marginTop: '1.25rem' }}>
-      {/* Compact Metric KPI Cards */}
-      <div className="kpi-cards-grid">
-        {/* Card 1 */}
-        <div style={{ backgroundColor: '#ffffff', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '0.7rem 0.9rem', display: 'flex', alignItems: 'center', gap: '0.75rem', boxShadow: '0 1px 2px rgba(0,0,0,0.03)' }}>
-          <div style={{ width: '36px', height: '36px', borderRadius: '8px', backgroundColor: '#F0FDFA', color: '#0F766E', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <Receipt size={18} />
-          </div>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748B', whiteSpace: 'nowrap' }}>Total Invoices</div>
-            <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#0F172A' }}>{data.totalCount}</div>
-          </div>
-        </div>
-
-        {/* Card 2 */}
-        <div style={{ backgroundColor: '#ffffff', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '0.7rem 0.9rem', display: 'flex', alignItems: 'center', gap: '0.75rem', boxShadow: '0 1px 2px rgba(0,0,0,0.03)' }}>
-          <div style={{ width: '36px', height: '36px', borderRadius: '8px', backgroundColor: '#EEF2FF', color: '#4338CA', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <DollarSign size={18} />
-          </div>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748B', whiteSpace: 'nowrap' }}>Total Invoiced</div>
-            <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#4338CA' }}>৳{totalInvoicedAmount.toLocaleString()}</div>
-          </div>
-        </div>
-
-        {/* Card 3 */}
-        <div style={{ backgroundColor: '#ffffff', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '0.7rem 0.9rem', display: 'flex', alignItems: 'center', gap: '0.75rem', boxShadow: '0 1px 2px rgba(0,0,0,0.03)' }}>
-          <div style={{ width: '36px', height: '36px', borderRadius: '8px', backgroundColor: '#ECFDF5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <CheckCircle2 size={18} />
-          </div>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748B', whiteSpace: 'nowrap' }}>Total Collected</div>
-            <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#059669' }}>৳{totalPaidAmount.toLocaleString()}</div>
-          </div>
-        </div>
-
-        {/* Card 4 */}
-        <div style={{ backgroundColor: '#ffffff', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '0.7rem 0.9rem', display: 'flex', alignItems: 'center', gap: '0.75rem', boxShadow: '0 1px 2px rgba(0,0,0,0.03)' }}>
-          <div style={{ width: '36px', height: '36px', borderRadius: '8px', backgroundColor: '#FFF1F2', color: '#E11D48', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <AlertCircle size={18} />
-          </div>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748B', whiteSpace: 'nowrap' }}>Outstanding Due</div>
-            <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#E11D48' }}>৳{totalDueAmount.toLocaleString()}</div>
-          </div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+      {/* Minimalist Page Title + Inline Hide Data Toggle */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', paddingBottom: '0.2rem' }}>
+        <h1 style={{ fontSize: '1.45rem', fontWeight: 700, color: '#111827', letterSpacing: '-0.02em', margin: 0 }}>
+          Client Invoices &amp; Billing
+        </h1>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', fontSize: '0.8rem', color: '#6B7280', flexWrap: 'wrap' }}>
+          <span>Automated invoice tracking and printing for tender charges and opening balances</span>
+          <button
+            type="button"
+            onClick={() => setShowSummary((prev) => !prev)}
+            style={{
+              background: 'none',
+              border: 'none',
+              padding: 0,
+              color: '#111827',
+              fontWeight: 600,
+              fontSize: '0.78rem',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '3px',
+            }}
+          >
+            {showSummary ? 'Hide data ⌃' : 'Show data ⌄'}
+          </button>
         </div>
       </div>
 
-      {/* Control Bar: Search & Filters */}
-      <div className="invoices-control-bar" style={{ backgroundColor: '#ffffff', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '1rem', display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center', justifyContent: 'space-between', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-        <div className="invoices-filters-group" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center', flex: 1 }}>
+      {/* Borderless Flat Metric Strip (Everbee Reference Style) */}
+      {showSummary && (
+      <div
+        className="everbee-kpi-strip"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+          gap: '0',
+          padding: '0.45rem 0 0.7rem',
+          borderBottom: '1px solid #F3F4F6',
+        }}
+      >
+        <div style={{ paddingRight: '1.25rem', borderRight: '1px solid #F3F4F6' }}>
+          <div style={{ fontSize: '0.76rem', color: '#6B7280', fontWeight: 500 }}>Total Invoices</div>
+          <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#111827', marginTop: '0.15rem', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>
+            {data.totalCount}
+          </div>
+          <div style={{ fontSize: '0.72rem', color: '#6B7280', marginTop: '0.15rem' }}>
+            Generated billing records
+          </div>
+        </div>
+
+        <div style={{ padding: '0 1.25rem', borderRight: '1px solid #F3F4F6' }}>
+          <div style={{ fontSize: '0.76rem', color: '#6B7280', fontWeight: 500 }}>Total Invoiced</div>
+          <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#111827', marginTop: '0.15rem', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>
+            ৳{totalInvoicedAmount.toLocaleString()}
+          </div>
+          <div style={{ fontSize: '0.72rem', color: '#6B7280', marginTop: '0.15rem' }}>
+            Current view total
+          </div>
+        </div>
+
+        <div style={{ padding: '0 1.25rem', borderRight: '1px solid #F3F4F6' }}>
+          <div style={{ fontSize: '0.76rem', color: '#6B7280', fontWeight: 500 }}>Total Collected</div>
+          <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#059669', marginTop: '0.15rem', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>
+            ৳{totalPaidAmount.toLocaleString()}
+          </div>
+          <div style={{ fontSize: '0.72rem', color: '#059669', marginTop: '0.15rem', fontWeight: 500 }}>
+            {collectionPct}% recovery rate
+          </div>
+        </div>
+
+        <div style={{ paddingLeft: '1.25rem' }}>
+          <div style={{ fontSize: '0.76rem', color: '#6B7280', fontWeight: 500 }}>Outstanding Due</div>
+          <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#BE123C', marginTop: '0.15rem', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>
+            ৳{totalDueAmount.toLocaleString()}
+          </div>
+          <div style={{ fontSize: '0.72rem', color: '#DC2626', marginTop: '0.15rem', fontWeight: 500 }}>
+            Pending settlement
+          </div>
+        </div>
+      </div>
+      )}
+
+      {/* Single-Row Control Bar */}
+      <div
+        className="invoices-control-bar"
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: '0.55rem',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          paddingBottom: '0.65rem',
+          borderBottom: '1px solid #F3F4F6',
+        }}
+      >
+        <div className="invoices-filters-group" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center', flex: 1 }}>
           {/* Search */}
-          <div className="invoices-search-wrap" style={{ position: 'relative', minWidth: '240px', flex: '1 1 240px' }}>
-            <Search size={16} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
+          <div className="invoices-search-wrap" style={{ position: 'relative', minWidth: '210px', flex: '1 1 210px', maxWidth: '300px' }}>
+            <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#9CA3AF' }} />
             <input
               type="text"
-              placeholder="Search by invoice #, client, tender, license..."
+              placeholder="Search invoice #, client, tender..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               style={{
                 width: '100%',
-                padding: '8px 12px 8px 34px',
-                fontSize: '0.875rem',
-                border: '1px solid #CBD5E1',
-                borderRadius: '6px',
+                height: '34px',
+                padding: '0 10px 0 32px',
+                fontSize: '0.82rem',
+                border: '1px solid #E5E7EB',
+                borderRadius: '7px',
                 outline: 'none'
               }}
             />
@@ -533,12 +584,13 @@ export function InvoicesClientView({ initialData }: InvoicesClientViewProps) {
             value={selectedType}
             onChange={(e) => setSelectedType(e.target.value)}
             style={{
-              padding: '8px 12px',
-              fontSize: '0.875rem',
-              border: '1px solid #CBD5E1',
-              borderRadius: '6px',
+              height: '34px',
+              padding: '0 10px',
+              fontSize: '0.82rem',
+              border: '1px solid #E5E7EB',
+              borderRadius: '7px',
               backgroundColor: '#ffffff',
-              color: '#334155'
+              color: '#374151'
             }}
           >
             <option value="ALL">All Types</option>
@@ -554,12 +606,13 @@ export function InvoicesClientView({ initialData }: InvoicesClientViewProps) {
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value)}
             style={{
-              padding: '8px 12px',
-              fontSize: '0.875rem',
-              border: '1px solid #CBD5E1',
-              borderRadius: '6px',
+              height: '34px',
+              padding: '0 10px',
+              fontSize: '0.82rem',
+              border: '1px solid #E5E7EB',
+              borderRadius: '7px',
               backgroundColor: '#ffffff',
-              color: '#334155'
+              color: '#374151'
             }}
           >
             <option value="ALL">All Statuses</option>
@@ -599,9 +652,10 @@ export function InvoicesClientView({ initialData }: InvoicesClientViewProps) {
         </div>
       </div>
 
-      {/* Main Table */}
-      <div style={{ backgroundColor: '#ffffff', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '1rem', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', opacity: isLoading ? 0.7 : 1, transition: 'opacity 0.2s ease' }}>
+      {/* Main Table (Borderless) */}
+      <div style={{ opacity: isLoading ? 0.7 : 1, transition: 'opacity 0.2s ease' }}>
         <DataTable
+          borderless
           columns={columns}
           data={invoices}
           keyExtractor={(inv) => inv.id}

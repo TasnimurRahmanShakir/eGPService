@@ -7,9 +7,9 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'Enterprise Administrative Portal for eGP Client & Tender Operations',
     start_url: '/',
     display: 'standalone',
-    background_color: '#F8FAFC',
-    theme_color: '#047857',
-    orientation: 'portrait-primary',
+    background_color: '#FFFFFF',
+    theme_color: '#0F766E',
+    orientation: 'any',
     icons: [
       {
         src: '/app-icon-192.png',

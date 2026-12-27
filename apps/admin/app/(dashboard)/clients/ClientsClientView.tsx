@@ -2,7 +2,7 @@
 
 import React, { useState, useTransition, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
-import { Plus, Sparkles, CheckCircle2, XCircle, AlertCircle, ShieldCheck, Pencil, FileText } from 'lucide-react';
+import { Plus, Sparkles, CheckCircle2, XCircle, AlertCircle, ShieldCheck, Pencil, FileText, Search } from 'lucide-react';
 import { Button, Badge, DataTable, MoneyDisplay, type Column } from '@egp/ui';
 import type { ClientDto, ClientDetailDto, CursorPagedResult } from '@egp/api-client';
 import { CreateClientModal, EditClientModal, AddSubscriptionModal } from '@/components/clients/ClientModals';
@@ -43,6 +43,7 @@ export function ClientsClientView({ initialData }: ClientsClientViewProps) {
   const [selectedSubClient, setSelectedSubClient] = useState<{ id: number; name: string } | null>(null);
   const [selectedLedgerClient, setSelectedLedgerClient] = useState<ClientDetailDto | null>(null);
   const [loadingLedgerId, setLoadingLedgerId] = useState<number | null>(null);
+  const [showSummary, setShowSummary] = useState(true);
   const [isLoading, startLoading] = useTransition();
 
   useEffect(() => {
@@ -304,67 +305,147 @@ export function ClientsClientView({ initialData }: ClientsClientViewProps) {
   });
 
   return (
-    <>
-      {/* Metric Cards */}
-      <div className="kpi-cards-grid">
-        <div style={{ padding: '0.7rem 0.95rem', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
-          <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600 }}>Total Registered Clients</span>
-          <div style={{ fontSize: '1.25rem', fontWeight: 700, color: '#1F2937', marginTop: '0.15rem', fontVariantNumeric: 'tabular-nums' }}>{totalClients}</div>
-          <div style={{ fontSize: '0.7rem', color: '#047857', marginTop: '0.1rem', fontWeight: 500 }}>
-            {purchasedCount} active solution subscriptions
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+      {/* Minimalist Page Title + Inline Hide Data Toggle */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', paddingBottom: '0.2rem' }}>
+        <h1 style={{ fontSize: '1.45rem', fontWeight: 700, color: '#111827', letterSpacing: '-0.02em', margin: 0 }}>
+          Client Management
+        </h1>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', fontSize: '0.8rem', color: '#6B7280', flexWrap: 'wrap' }}>
+          <span>Client accounts, solution subscriptions, advances and ledgers</span>
+          <button
+            type="button"
+            onClick={() => setShowSummary((prev) => !prev)}
+            style={{
+              background: 'none',
+              border: 'none',
+              padding: 0,
+              color: '#111827',
+              fontWeight: 600,
+              fontSize: '0.78rem',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '3px',
+            }}
+          >
+            {showSummary ? 'Hide data ⌃' : 'Show data ⌄'}
+          </button>
+        </div>
+      </div>
+
+      {/* Borderless Flat Metric Strip (Everbee Reference Style) */}
+      {showSummary && (
+      <div
+        className="everbee-kpi-strip"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+          gap: '0',
+          padding: '0.45rem 0 0.7rem',
+          borderBottom: '1px solid #F3F4F6',
+        }}
+      >
+        <div style={{ paddingRight: '1.25rem', borderRight: canSeeFinancials ? '1px solid #F3F4F6' : 'none' }}>
+          <div style={{ fontSize: '0.76rem', color: '#6B7280', fontWeight: 500 }}>Total Registered Clients</div>
+          <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#111827', marginTop: '0.15rem', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>{totalClients}</div>
+          <div style={{ fontSize: '0.72rem', color: '#059669', marginTop: '0.15rem', fontWeight: 500 }}>
+            {purchasedCount} active subscriptions
           </div>
         </div>
 
         {canSeeFinancials && (
           <>
-            <div style={{ padding: '0.7rem 0.95rem', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
-              <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600 }}>Total Payments</span>
+            <div style={{ padding: '0 1.25rem', borderRight: '1px solid #F3F4F6' }}>
+              <div style={{ fontSize: '0.76rem', color: '#6B7280', fontWeight: 500 }}>Total Payments</div>
               <div style={{ marginTop: '0.15rem' }}>
                 <MoneyDisplay amount={totalPaymentSum} type="advance" size="md" />
               </div>
-              <div style={{ fontSize: '0.7rem', color: '#64748B', marginTop: '0.1rem' }}>
-                Total cash collected from clients
+              <div style={{ fontSize: '0.72rem', color: '#6B7280', marginTop: '0.15rem' }}>
+                Collected in current view
               </div>
             </div>
 
-            <div style={{ padding: '0.7rem 0.95rem', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
-              <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600 }}>Total Available Advance</span>
+            <div style={{ padding: '0 1.25rem', borderRight: '1px solid #F3F4F6' }}>
+              <div style={{ fontSize: '0.76rem', color: '#6B7280', fontWeight: 500 }}>Available Advance</div>
               <div style={{ marginTop: '0.15rem' }}>
                 <MoneyDisplay amount={totalAdvanceSum} type="advance" size="md" />
               </div>
-              <div style={{ fontSize: '0.7rem', color: '#047857', marginTop: '0.1rem', fontWeight: 500 }}>
-                Remaining advance credit available
+              <div style={{ fontSize: '0.72rem', color: '#059669', marginTop: '0.15rem', fontWeight: 500 }}>
+                Remaining advance credit
               </div>
             </div>
 
-            <div style={{ padding: '0.7rem 0.95rem', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
-              <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600 }}>Total Outstanding Due</span>
+            <div style={{ paddingLeft: '1.25rem' }}>
+              <div style={{ fontSize: '0.76rem', color: '#6B7280', fontWeight: 500 }}>Outstanding Due</div>
               <div style={{ marginTop: '0.15rem' }}>
                 <MoneyDisplay amount={totalDueSum} type="due" size="md" />
               </div>
-              <div style={{ fontSize: '0.7rem', color: '#BE123C', marginTop: '0.1rem', fontWeight: 500 }}>
-                Accumulated due across all clients
+              <div style={{ fontSize: '0.72rem', color: '#DC2626', marginTop: '0.15rem', fontWeight: 500 }}>
+                Accumulated client due
               </div>
             </div>
           </>
         )}
       </div>
+      )}
 
-      {/* Reusable Data Table */}
+      {/* Single-Row Control Bar */}
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '0.65rem',
+          paddingBottom: '0.65rem',
+          borderBottom: '1px solid #F3F4F6',
+        }}
+      >
+        <div style={{ position: 'relative', width: '300px', maxWidth: '100%' }}>
+          <Search
+            size={14}
+            style={{
+              position: 'absolute',
+              left: '0.65rem',
+              top: '50%',
+              transform: 'translateY(-50%)',
+              color: '#9CA3AF',
+              pointerEvents: 'none',
+            }}
+          />
+          <input
+            type="text"
+            placeholder="Search clients by name, phone or email..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            style={{
+              width: '100%',
+              height: '34px',
+              padding: '0 0.7rem 0 1.95rem',
+              borderRadius: '7px',
+              border: '1px solid #E5E7EB',
+              backgroundColor: '#FFFFFF',
+              color: '#111827',
+              fontSize: '0.82rem',
+              outline: 'none',
+            }}
+          />
+        </div>
+
+        {canCreate && (
+          <Button variant="primary" size="sm" icon={<Plus size={15} />} onClick={() => setIsCreateOpen(true)} style={{ height: '34px', backgroundColor: '#0F766E' }}>
+            Add Client
+          </Button>
+        )}
+      </div>
+
+      {/* Borderless Data Table */}
       <div style={{ opacity: isLoading ? 0.7 : 1, transition: 'opacity 0.2s ease' }}>
         <DataTable
+          borderless
           data={clients}
           columns={columns}
-          searchPlaceholder="Search clients by name, phone or email..."
-          searchValue={search}
-          onSearchChange={setSearch}
-          headerActions={
-            canCreate ? (
-              <Button variant="primary" icon={<Plus size={16} />} onClick={() => setIsCreateOpen(true)}>
-                Add Client
-              </Button>
-            ) : undefined
-          }
           emptyTitle="No clients found"
           emptySubtitle="Register your first procurement client to track tenders and opening balances."
         />
@@ -418,6 +499,6 @@ export function ClientsClientView({ initialData }: ClientsClientViewProps) {
         client={selectedLedgerClient}
         onClose={() => setSelectedLedgerClient(null)}
       />
-    </>
+    </div>
   );
 }

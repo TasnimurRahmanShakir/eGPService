@@ -419,6 +419,8 @@ export function createApiClient(customBaseUrl?: string, customHeaders?: Record<s
       getCollections: (
         params?: {
           paymentMethod?: string;
+          fromDate?: string;
+          toDate?: string;
           search?: string;
           cursor?: number;
           pageSize?: number;

@@ -63,6 +63,8 @@ export function CashCollectionClientView({
 
   const initialSearch = searchParams.get('search') || '';
   const initialMethod = searchParams.get('method') || 'All';
+  const initialFromDate = searchParams.get('fromDate') || '';
+  const initialToDate = searchParams.get('toDate') || '';
   const initialPageSize = Number(searchParams.get('pageSize')) || 15;
   const initialCursor = searchParams.get('cursor') ? Number(searchParams.get('cursor')) : undefined;
 
@@ -70,8 +72,11 @@ export function CashCollectionClientView({
   const [summary, setSummary] = useState<CashCollectionSummaryDto>(initialSummary);
 
   const [search, setSearch] = useState(initialSearch);
+  const [saleSearch, setSaleSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
   const [selectedMethod, setSelectedMethod] = useState(initialMethod);
+  const [fromDate, setFromDate] = useState(initialFromDate);
+  const [toDate, setToDate] = useState(initialToDate);
   const [pageSize, setPageSize] = useState(initialPageSize);
   const [cursorHistory, setCursorHistory] = useState<(number | undefined)[]>([initialCursor]);
   const [currentCursorIndex, setCurrentCursorIndex] = useState(0);
@@ -79,6 +84,7 @@ export function CashCollectionClientView({
   const [isCollectOpen, setIsCollectOpen] = useState(false);
   const [isTenderSaleCollectOpen, setIsTenderSaleCollectOpen] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [showSummary, setShowSummary] = useState(true);
   const [activeTab, setActiveTab] = useState<'clients' | 'tender-sales'>(canSeeClientsTab ? 'clients' : 'tender-sales');
 
   const openReceiptPdf = (id: number, download = false) => {
@@ -119,6 +125,8 @@ export function CashCollectionClientView({
     startLoading(async () => {
       const res = await fetchCashCollectionsAction({
         paymentMethod: selectedMethod !== 'All' ? selectedMethod : undefined,
+        fromDate: fromDate || undefined,
+        toDate: toDate || undefined,
         search: debouncedSearch.trim() || undefined,
         cursor,
         pageSize,
@@ -127,6 +135,8 @@ export function CashCollectionClientView({
       updateUrlParams({
         search: debouncedSearch.trim() || undefined,
         method: selectedMethod,
+        fromDate: fromDate || undefined,
+        toDate: toDate || undefined,
         pageSize: pageSize !== 15 ? pageSize : undefined,
         cursor,
       });
@@ -142,7 +152,7 @@ export function CashCollectionClientView({
     setCursorHistory([undefined]);
     setCurrentCursorIndex(0);
     loadPage(undefined);
-  }, [debouncedSearch, selectedMethod, pageSize]);
+  }, [debouncedSearch, selectedMethod, fromDate, toDate, pageSize]);
 
   const handleNextPage = () => {
     if (!data.nextCursor || !data.hasNextPage) return;
@@ -173,6 +183,8 @@ export function CashCollectionClientView({
       const [newCollections, newSummary] = await Promise.all([
         fetchCashCollectionsAction({
           paymentMethod: selectedMethod !== 'All' ? selectedMethod : undefined,
+          fromDate: fromDate || undefined,
+          toDate: toDate || undefined,
           search: debouncedSearch.trim() || undefined,
           cursor: cursorHistory[currentCursorIndex],
           pageSize,
@@ -376,96 +388,252 @@ export function CashCollectionClientView({
     },
   ];
 
+  const sparklineGeometry = (() => {
+    const pts = summary.dailyTrend && summary.dailyTrend.length > 1 ? summary.dailyTrend : [0, 0];
+    const maxVal = Math.max(...pts, 1);
+    const width = 92;
+    const height = 28;
+    const coords = pts.map((v, idx) => {
+      const x = (idx / Math.max(pts.length - 1, 1)) * width;
+      const y = height - 3 - (v / maxVal) * (height - 6);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    });
+    const linePath = `M ${coords.join(' L ')}`;
+    const areaPath = `${linePath} L ${width},${height} L 0,${height} Z`;
+    return { linePath, areaPath };
+  })();
+
+  const lastMonth = summary.totalCollectedLastMonth ?? 0;
+  const monthDeltaPct =
+    lastMonth > 0
+      ? ((summary.totalCollectedThisMonth - lastMonth) / lastMonth) * 100
+      : null;
+
   return (
     <>
-      {/* Metric / KPI Cards */}
-      {canSeeKpis && (
-      <div className="kpi-cards-grid" style={{ marginBottom: '1.5rem' }}>
-        {/* Today's Collections */}
-        <div style={{ padding: '1.25rem', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: '0.875rem', color: '#64748B', fontWeight: 500 }}>Today&apos;s Collection</span>
-            <span style={{ padding: '4px', backgroundColor: '#ECFDF5', borderRadius: '6px', color: '#047857' }}>
-              <TrendingUp size={18} />
-            </span>
+      {/* Minimalist Page Title + Inline Hide Data Toggle */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', paddingBottom: '0.25rem' }}>
+        <h1 style={{ fontSize: '1.45rem', fontWeight: 700, color: '#111827', letterSpacing: '-0.02em', margin: 0 }}>
+          Cash Collection &amp; Due Settlement
+        </h1>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', fontSize: '0.8rem', color: '#6B7280', flexWrap: 'wrap' }}>
+          <span>Voucher tracking for client payments and tender sales</span>
+          {canSeeKpis && (
+            <button
+              type="button"
+              onClick={() => setShowSummary((prev) => !prev)}
+              style={{
+                background: 'none',
+                border: 'none',
+                padding: 0,
+                color: '#111827',
+                fontWeight: 600,
+                fontSize: '0.78rem',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '3px',
+              }}
+            >
+              {showSummary ? 'Hide data ⌃' : 'Show data ⌄'}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Borderless Flat Metric Strip (Everbee Reference Style) */}
+      {canSeeKpis && showSummary && (
+      <div
+        className="everbee-kpi-strip"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+          gap: '0',
+          padding: '0.5rem 0 0.75rem',
+          borderBottom: '1px solid #F3F4F6',
+        }}
+      >
+        {/* 1. Today's Collection + Real 14-day Sparkline */}
+        <div style={{ paddingRight: '1.25rem', borderRight: '1px solid #F3F4F6', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
+          <div>
+            <div style={{ fontSize: '0.76rem', color: '#6B7280', fontWeight: 500 }}>Today&apos;s Collection</div>
+            <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#111827', marginTop: '0.15rem', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }} suppressHydrationWarning>
+              ৳{summary.totalCollectedToday.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+            </div>
+            <div style={{ fontSize: '0.72rem', color: '#059669', marginTop: '0.15rem', fontWeight: 500 }}>
+              14-day recovery trend
+            </div>
           </div>
-          <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#047857', marginTop: '0.35rem', fontVariantNumeric: 'tabular-nums' }} suppressHydrationWarning>
-            ৳{summary.totalCollectedToday.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-          </div>
-          <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '0.25rem' }}>
-            Cash &amp; bank receipts collected today
-          </div>
+          <svg width="92" height="28" viewBox="0 0 92 28" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}>
+            <path d={sparklineGeometry.areaPath} fill="rgba(59, 130, 246, 0.08)" />
+            <path d={sparklineGeometry.linePath} stroke="#3B82F6" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
         </div>
 
-        {/* This Month's Collections */}
-        <div style={{ padding: '1.25rem', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: '0.875rem', color: '#64748B', fontWeight: 500 }}>This Month&apos;s Collection</span>
-            <span style={{ padding: '4px', backgroundColor: '#EEF2FF', borderRadius: '6px', color: '#4F46E5' }}>
-              <Calendar size={18} />
-            </span>
-          </div>
-          <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#1E293B', marginTop: '0.35rem', fontVariantNumeric: 'tabular-nums' }} suppressHydrationWarning>
+        {/* 2. This Month's Collection + Real % vs Last Month */}
+        <div style={{ padding: '0 1.25rem', borderRight: '1px solid #F3F4F6' }}>
+          <div style={{ fontSize: '0.76rem', color: '#6B7280', fontWeight: 500 }}>This Month&apos;s Collection</div>
+          <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#111827', marginTop: '0.15rem', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }} suppressHydrationWarning>
             ৳{summary.totalCollectedThisMonth.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
           </div>
-          <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '0.25rem' }}>
-            Total recovery in current calendar month
+          <div
+            style={{
+              fontSize: '0.72rem',
+              marginTop: '0.15rem',
+              fontWeight: 500,
+              color: monthDeltaPct === null ? '#6B7280' : monthDeltaPct >= 0 ? '#059669' : '#DC2626',
+            }}
+          >
+            {monthDeltaPct === null
+              ? 'Current calendar month'
+              : `${monthDeltaPct >= 0 ? '+' : ''}${monthDeltaPct.toFixed(1)}% from last month`}
           </div>
         </div>
 
-        {/* All-Time Collection */}
-        <div style={{ padding: '1.25rem', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: '0.875rem', color: '#64748B', fontWeight: 500 }}>All-Time Recoveries</span>
-            <span style={{ padding: '4px', backgroundColor: '#F0FDF4', borderRadius: '6px', color: '#15803D' }}>
-              <WalletCards size={18} />
-            </span>
-          </div>
-          <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#1E293B', marginTop: '0.35rem', fontVariantNumeric: 'tabular-nums' }} suppressHydrationWarning>
+        {/* 3. All-Time Recoveries */}
+        <div style={{ padding: '0 1.25rem', borderRight: '1px solid #F3F4F6' }}>
+          <div style={{ fontSize: '0.76rem', color: '#6B7280', fontWeight: 500 }}>All-Time Recoveries</div>
+          <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#111827', marginTop: '0.15rem', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }} suppressHydrationWarning>
             ৳{summary.totalCollectedAllTime.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
           </div>
-          <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '0.25rem' }}>
-            Across {summary.totalVouchersCount} generated money vouchers
+          <div style={{ fontSize: '0.72rem', color: '#6B7280', marginTop: '0.15rem' }}>
+            {summary.totalVouchersCount} generated vouchers
           </div>
         </div>
 
-        {/* Total Outstanding Market Due */}
-        <div style={{ padding: '1.25rem', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: '0.875rem', color: '#64748B', fontWeight: 500 }}>Total Market Due</span>
-            <span style={{ padding: '4px', backgroundColor: '#FFF1F2', borderRadius: '6px', color: '#BE123C' }}>
-              <AlertTriangle size={18} />
-            </span>
-          </div>
-          <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#BE123C', marginTop: '0.35rem', fontVariantNumeric: 'tabular-nums' }} suppressHydrationWarning>
+        {/* 4. Total Market Due */}
+        <div style={{ paddingLeft: '1.25rem' }}>
+          <div style={{ fontSize: '0.76rem', color: '#6B7280', fontWeight: 500 }}>Total Market Due</div>
+          <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#BE123C', marginTop: '0.15rem', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }} suppressHydrationWarning>
             ৳{summary.totalMarketDue.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
           </div>
-          <div style={{ fontSize: '0.75rem', color: '#BE123C', marginTop: '0.25rem', fontWeight: 500 }}>
-            Remaining uncollected client due
+          <div style={{ fontSize: '0.72rem', color: '#DC2626', marginTop: '0.15rem', fontWeight: 500 }}>
+            Remaining client receivable
           </div>
         </div>
       </div>
       )}
 
-      {/* Top Filter & Action Bar */}
-      <div className="cash-filter-action-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
-        <div className="cash-method-filter-group" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <label htmlFor="cash-method-filter" style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#475569', whiteSpace: 'nowrap' }}>
-            Payment Method:
-          </label>
+      {/* Single-Row Unified Control Bar: Segmented Tabs (Left) + Search / Filter / Action (Right) */}
+      <div
+        className="cash-filter-action-bar"
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '0.65rem',
+          paddingBottom: '0.65rem',
+          borderBottom: '1px solid #F3F4F6',
+        }}
+      >
+        {/* Segmented Gray Pill Tabs */}
+        <div
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '2px',
+            backgroundColor: '#F3F4F6',
+            padding: '3px',
+            borderRadius: '8px',
+          }}
+        >
+          {canSeeClientsTab && (
+          <button
+            type="button"
+            onClick={() => setActiveTab('clients')}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.35rem',
+              padding: '0.38rem 0.8rem',
+              borderRadius: '6px',
+              border: 'none',
+              backgroundColor: activeTab === 'clients' ? '#FFFFFF' : 'transparent',
+              color: activeTab === 'clients' ? '#111827' : '#6B7280',
+              fontSize: '0.82rem',
+              fontWeight: activeTab === 'clients' ? 600 : 500,
+              boxShadow: activeTab === 'clients' ? '0 1px 2px rgba(0, 0, 0, 0.08)' : 'none',
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+              transition: 'all 0.15s ease',
+            }}
+          >
+            <span>Client Due Collection</span>
+          </button>
+          )}
+          {canSeeTenderSalesTab && (
+          <button
+            type="button"
+            onClick={() => setActiveTab('tender-sales')}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.35rem',
+              padding: '0.38rem 0.8rem',
+              borderRadius: '6px',
+              border: 'none',
+              backgroundColor: activeTab === 'tender-sales' ? '#FFFFFF' : 'transparent',
+              color: activeTab === 'tender-sales' ? '#111827' : '#6B7280',
+              fontSize: '0.82rem',
+              fontWeight: activeTab === 'tender-sales' ? 600 : 500,
+              boxShadow: activeTab === 'tender-sales' ? '0 1px 2px rgba(0, 0, 0, 0.08)' : 'none',
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+              transition: 'all 0.15s ease',
+            }}
+          >
+            <span>Tender Sales Collection</span>
+          </button>
+          )}
+        </div>
+
+        {/* Right Controls: Search + Method Filter + Primary Action */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <div style={{ position: 'relative', width: '230px', maxWidth: '100%' }}>
+            <Search
+              size={14}
+              style={{
+                position: 'absolute',
+                left: '0.65rem',
+                top: '50%',
+                transform: 'translateY(-50%)',
+                color: '#9CA3AF',
+                pointerEvents: 'none',
+              }}
+            />
+            <input
+              type="text"
+              placeholder={activeTab === 'clients' ? 'Search voucher, client, TrxID...' : 'Search voucher, tender ID...'}
+              value={activeTab === 'clients' ? search : saleSearch}
+              onChange={(e) => (activeTab === 'clients' ? setSearch(e.target.value) : setSaleSearch(e.target.value))}
+              style={{
+                width: '100%',
+                height: '34px',
+                padding: '0 0.7rem 0 1.95rem',
+                borderRadius: '7px',
+                border: '1px solid #E5E7EB',
+                backgroundColor: '#FFFFFF',
+                color: '#111827',
+                fontSize: '0.82rem',
+                outline: 'none',
+              }}
+            />
+          </div>
+
           <select
             id="cash-method-filter"
+            aria-label="Payment Method"
             value={selectedMethod}
             onChange={(e) => setSelectedMethod(e.target.value)}
             style={{
-              minWidth: '170px',
-              height: '38px',
-              padding: '0 0.75rem',
-              borderRadius: '8px',
-              border: '1px solid #CBD5E1',
+              height: '34px',
+              padding: '0 0.7rem',
+              borderRadius: '7px',
+              border: '1px solid #E5E7EB',
               backgroundColor: '#FFFFFF',
-              color: '#0F172A',
-              fontSize: '0.875rem',
+              color: '#374151',
+              fontSize: '0.82rem',
               fontWeight: 500,
               cursor: 'pointer',
               outline: 'none',
@@ -477,106 +645,100 @@ export function CashCollectionClientView({
               </option>
             ))}
           </select>
+
+          <input
+            type="date"
+            aria-label="From Date"
+            title="From Date"
+            value={fromDate}
+            onChange={(e) => setFromDate(e.target.value)}
+            style={{
+              height: '34px',
+              padding: '0 0.55rem',
+              borderRadius: '7px',
+              border: '1px solid #E5E7EB',
+              backgroundColor: '#FFFFFF',
+              color: '#374151',
+              fontSize: '0.8rem',
+              outline: 'none',
+            }}
+          />
+          <span style={{ fontSize: '0.75rem', color: '#9CA3AF' }}>to</span>
+          <input
+            type="date"
+            aria-label="To Date"
+            title="To Date"
+            value={toDate}
+            onChange={(e) => setToDate(e.target.value)}
+            style={{
+              height: '34px',
+              padding: '0 0.55rem',
+              borderRadius: '7px',
+              border: '1px solid #E5E7EB',
+              backgroundColor: '#FFFFFF',
+              color: '#374151',
+              fontSize: '0.8rem',
+              outline: 'none',
+            }}
+          />
+          {(fromDate || toDate) && (
+            <button
+              type="button"
+              onClick={() => { setFromDate(''); setToDate(''); }}
+              style={{
+                height: '34px',
+                padding: '0 0.55rem',
+                borderRadius: '7px',
+                border: '1px solid #E5E7EB',
+                backgroundColor: '#F9FAFB',
+                color: '#4B5563',
+                fontSize: '0.78rem',
+                fontWeight: 500,
+                cursor: 'pointer',
+              }}
+              title="Clear date filter"
+            >
+              Clear
+            </button>
+          )}
+
+          {((activeTab === 'clients' && canCollectClient) || (activeTab === 'tender-sales' && canCollectSale)) && (
+            <Button
+              variant="primary"
+              size="sm"
+              icon={<Plus size={15} />}
+              onClick={() =>
+                activeTab === 'clients'
+                  ? setIsCollectOpen(true)
+                  : setIsTenderSaleCollectOpen(true)
+              }
+              className="cash-receive-btn"
+              style={{ height: '34px', backgroundColor: '#0F766E' }}
+            >
+              {activeTab === 'clients' ? 'Receive Cash' : 'Receive Sale Cash'}
+            </Button>
+          )}
         </div>
-
-        {((activeTab === 'clients' && canCollectClient) || (activeTab === 'tender-sales' && canCollectSale)) && (
-          <Button
-            variant="primary"
-            icon={<Plus size={16} />}
-            onClick={() =>
-              activeTab === 'clients'
-                ? setIsCollectOpen(true)
-                : setIsTenderSaleCollectOpen(true)
-            }
-            className="cash-receive-btn"
-            style={{ backgroundColor: '#047857' }}
-          >
-            {activeTab === 'clients'
-              ? 'Receive Cash Collection'
-              : 'Receive Tender Sale Collection'}
-          </Button>
-        )}
-      </div>
-
-      {/* Table-Attached Collection Tabs */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.5rem',
-          marginBottom: '0.75rem',
-          flexWrap: 'wrap',
-        }}
-      >
-        {canSeeClientsTab && (
-        <button
-          type="button"
-          onClick={() => setActiveTab('clients')}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.45rem',
-            padding: '0.55rem 1.1rem',
-            borderRadius: '8px',
-            border: activeTab === 'clients' ? '1px solid #047857' : '1px solid #CBD5E1',
-            backgroundColor: activeTab === 'clients' ? '#047857' : '#FFFFFF',
-            color: activeTab === 'clients' ? '#FFFFFF' : '#334155',
-            fontSize: '0.875rem',
-            fontWeight: 600,
-            boxShadow: activeTab === 'clients' ? '0 1px 3px rgba(4, 120, 87, 0.25)' : '0 1px 2px rgba(0, 0, 0, 0.04)',
-            cursor: 'pointer',
-            whiteSpace: 'nowrap',
-            transition: 'all 0.15s ease',
-          }}
-        >
-          <UserCheck size={15} />
-          <span>Client Due Collection</span>
-        </button>
-        )}
-        {canSeeTenderSalesTab && (
-        <button
-          type="button"
-          onClick={() => setActiveTab('tender-sales')}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.45rem',
-            padding: '0.55rem 1.1rem',
-            borderRadius: '8px',
-            border: activeTab === 'tender-sales' ? '1px solid #047857' : '1px solid #CBD5E1',
-            backgroundColor: activeTab === 'tender-sales' ? '#047857' : '#FFFFFF',
-            color: activeTab === 'tender-sales' ? '#FFFFFF' : '#334155',
-            fontSize: '0.875rem',
-            fontWeight: 600,
-            boxShadow: activeTab === 'tender-sales' ? '0 1px 3px rgba(4, 120, 87, 0.25)' : '0 1px 2px rgba(0, 0, 0, 0.04)',
-            cursor: 'pointer',
-            whiteSpace: 'nowrap',
-            transition: 'all 0.15s ease',
-          }}
-        >
-          <WalletCards size={15} />
-          <span>Tender Sales Collection</span>
-        </button>
-        )}
       </div>
 
       {activeTab === 'tender-sales' ? (
         <TenderSaleCollectionsTab
           selectedMethod={selectedMethod}
+          fromDate={fromDate}
+          toDate={toDate}
+          search={saleSearch}
           isCollectOpen={isTenderSaleCollectOpen}
           onCloseCollect={() => setIsTenderSaleCollectOpen(false)}
         />
       ) : (
         <>
 
-      {/* Main Collections Data Table */}
+      {/* Main Collections Data Table (Borderless, No Duplicate Toolbar) */}
       <div style={{ opacity: isLoading ? 0.7 : 1, transition: 'opacity 0.2s ease' }}>
         <DataTable
+          borderless
           data={collections}
           columns={columns}
-          searchPlaceholder="Search by voucher #, client, phone, TrxID, bank, officer..."
-          searchValue={search}
-          onSearchChange={setSearch}
           emptyTitle="No cash collection vouchers found"
           emptySubtitle="Click 'Receive Cash Collection' to record client due payments with money receipt generation."
         />

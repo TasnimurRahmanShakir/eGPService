@@ -48,16 +48,6 @@ export default async function InvoicesPage({
 
   return (
     <div className="admin-page-container">
-      {/* Page Header */}
-      <div>
-        <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: '#1F2937', letterSpacing: '-0.02em', margin: 0 }}>
-          Client Invoices &amp; Billing
-        </h1>
-        <p style={{ fontSize: '0.875rem', color: '#64748B', marginTop: '4px' }}>
-          Automated invoice tracking and printing for tender license charges and opening balances.
-        </p>
-      </div>
-
       <Suspense fallback={<div style={{ color: '#94a3b8', padding: '2rem' }}>Loading invoices...</div>}>
         <InvoicesClientView initialData={invoicesResult} />
       </Suspense>

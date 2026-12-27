@@ -65,6 +65,7 @@ export function TenderSalesClientView({
     content: string;
   } | null>(null);
   const [isLoading, startLoading] = useTransition();
+  const [showSummary, setShowSummary] = useState(true);
   const tableScrollRef = useRef<HTMLDivElement>(null);
 
   const handleTableMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -299,89 +300,104 @@ export function TenderSalesClientView({
     void auditTenderSalesExportAction(sales.length);
   };
 
+  const collectedPct =
+    summary.totalSell > 0
+      ? Math.min(100, Math.round((summary.totalPaid / summary.totalSell) * 100))
+      : 0;
+
   return (
-    <div className="tender-sales-wrapper">
-      {/* 4 High-Value Business KPI Cards */}
-      <div className="tender-sales-kpi-grid-4">
-        {/* 1. Total Revenue / Sell */}
-        <div className="tender-sales-biz-kpi-card">
-          <div className="biz-kpi-header">
-            <span className="biz-kpi-icon-badge bg-blue">
-              <Briefcase size={18} />
-            </span>
-            <span className="biz-kpi-title">TOTAL REVENUE</span>
+    <div className="tender-sales-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+      {/* Minimalist Page Title + Inline Hide Data Toggle */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', paddingBottom: '0.2rem' }}>
+        <h1 style={{ fontSize: '1.45rem', fontWeight: 700, color: '#111827', letterSpacing: '-0.02em', margin: 0 }}>
+          Tender Sales
+        </h1>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', fontSize: '0.8rem', color: '#6B7280', flexWrap: 'wrap' }}>
+          <span>Tender purchase/sell transactions, investments, profits, and receivables</span>
+          <button
+            type="button"
+            onClick={() => setShowSummary((prev) => !prev)}
+            style={{
+              background: 'none',
+              border: 'none',
+              padding: 0,
+              color: '#111827',
+              fontWeight: 600,
+              fontSize: '0.78rem',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '3px',
+            }}
+          >
+            {showSummary ? 'Hide data ⌃' : 'Show data ⌄'}
+          </button>
+        </div>
+      </div>
+
+      {/* Borderless Flat 5-Metric KPI Strip (Everbee Reference Style) */}
+      {showSummary && (
+      <div
+        className="everbee-kpi-strip"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+          gap: '0',
+          padding: '0.45rem 0 0.7rem',
+          borderBottom: '1px solid #F3F4F6',
+        }}
+      >
+        <div style={{ paddingRight: '1rem', borderRight: '1px solid #F3F4F6' }}>
+          <div style={{ fontSize: '0.75rem', color: '#6B7280', fontWeight: 500 }}>Total Revenue</div>
+          <div style={{ fontSize: '1.3rem', fontWeight: 700, color: '#111827', marginTop: '0.15rem', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>
+            ৳{formatTk(summary.totalSell)}
           </div>
-          <div className="biz-kpi-value text-blue">
-            ৳ {formatTk(summary.totalSell)}
-          </div>
-          <div className="biz-kpi-subtext">
-            <span><strong>{summary.totalCount}</strong> deals completed</span>
+          <div style={{ fontSize: '0.71rem', color: '#059669', marginTop: '0.15rem', fontWeight: 500 }}>
+            {summary.totalCount} deals completed
           </div>
         </div>
 
-        {/* 2. Total Investment */}
-        <div className="tender-sales-biz-kpi-card">
-          <div className="biz-kpi-header">
-            <span className="biz-kpi-icon-badge bg-indigo">
-              <Package size={18} />
-            </span>
-            <span className="biz-kpi-title">TOTAL INVESTMENT</span>
+        <div style={{ padding: '0 1rem', borderRight: '1px solid #F3F4F6' }}>
+          <div style={{ fontSize: '0.75rem', color: '#6B7280', fontWeight: 500 }}>Total Investment</div>
+          <div style={{ fontSize: '1.3rem', fontWeight: 700, color: '#111827', marginTop: '0.15rem', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>
+            ৳{formatTk(summary.totalInvest)}
           </div>
-          <div className="biz-kpi-value text-indigo">
-            ৳ {formatTk(summary.totalInvest)}
-          </div>
-          <div className="biz-kpi-subtext">
-            <span>Doc + PO + CS + PG</span>
+          <div style={{ fontSize: '0.71rem', color: '#6B7280', marginTop: '0.15rem' }}>
+            Doc + PO + CS + PG
           </div>
         </div>
 
-        {/* 3. Net Commission / Profit */}
-        <div className="tender-sales-biz-kpi-card">
-          <div className="biz-kpi-header">
-            <span className="biz-kpi-icon-badge bg-emerald">
-              <TrendingUp size={18} />
-            </span>
-            <span className="biz-kpi-title">NET PROFIT / COMMISSION</span>
+        <div style={{ padding: '0 1rem', borderRight: '1px solid #F3F4F6' }}>
+          <div style={{ fontSize: '0.75rem', color: '#6B7280', fontWeight: 500 }}>Net Profit / Commission</div>
+          <div style={{ fontSize: '1.3rem', fontWeight: 700, color: summary.totalCommission >= 0 ? '#059669' : '#DC2626', marginTop: '0.15rem', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>
+            ৳{formatTk(summary.totalCommission)}
           </div>
-          <div className={`biz-kpi-value ${summary.totalCommission >= 0 ? 'text-emerald' : 'text-red'}`}>
-            ৳ {formatTk(summary.totalCommission)}
-          </div>
-          <div className="biz-kpi-subtext">
-            <span>Revenue − Total Investment</span>
+          <div style={{ fontSize: '0.71rem', color: '#6B7280', marginTop: '0.15rem' }}>
+            Revenue − Investment
           </div>
         </div>
 
-        {/* 4. Outstanding Due */}
-        <div className="tender-sales-biz-kpi-card">
-          <div className="biz-kpi-header">
-            <span className={`biz-kpi-icon-badge ${summary.totalDue > 0 ? 'bg-red' : 'bg-emerald'}`}>
-              <AlertCircle size={18} />
-            </span>
-            <span className="biz-kpi-title">OUTSTANDING DUE</span>
+        <div style={{ padding: '0 1rem', borderRight: '1px solid #F3F4F6' }}>
+          <div style={{ fontSize: '0.75rem', color: '#6B7280', fontWeight: 500 }}>Outstanding Due</div>
+          <div style={{ fontSize: '1.3rem', fontWeight: 700, color: summary.totalDue > 0 ? '#BE123C' : '#111827', marginTop: '0.15rem', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>
+            ৳{formatTk(summary.totalDue)}
           </div>
-          <div className={`biz-kpi-value ${summary.totalDue > 0 ? 'text-red' : 'text-default'}`}>
-            ৳ {formatTk(summary.totalDue)}
-          </div>
-          <div className="biz-kpi-subtext">
-            <span>Collected: <strong>৳ {formatTk(summary.totalPaid)}</strong> {summary.totalSell > 0 ? `(${Math.min(100, Math.round((summary.totalPaid / summary.totalSell) * 100))}%)` : ''}</span>
+          <div style={{ fontSize: '0.71rem', color: '#6B7280', marginTop: '0.15rem' }}>
+            Collected: ৳{formatTk(summary.totalPaid)} ({collectedPct}%)
           </div>
         </div>
-        {/* 5. Total Work Value */}
-        <div className="tender-sales-biz-kpi-card">
-          <div className="biz-kpi-header">
-            <span className="biz-kpi-icon-badge bg-indigo">
-              <Briefcase size={18} />
-            </span>
-            <span className="biz-kpi-title">TOTAL WORK VALUE</span>
+
+        <div style={{ paddingLeft: '1rem' }}>
+          <div style={{ fontSize: '0.75rem', color: '#6B7280', fontWeight: 500 }}>Total Work Value</div>
+          <div style={{ fontSize: '1.3rem', fontWeight: 700, color: '#111827', marginTop: '0.15rem', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>
+            ৳{formatTk(summary.totalWorkValue || 0)}
           </div>
-          <div className="biz-kpi-value text-indigo">
-            ৳ {formatTk(summary.totalWorkValue || 0)}
-          </div>
-          <div className="biz-kpi-subtext">
-            <span>Total estimated work value</span>
+          <div style={{ fontSize: '0.71rem', color: '#6B7280', marginTop: '0.15rem' }}>
+            Estimated contract value
           </div>
         </div>
       </div>
+      )}
 
       {/* Action / Filter Bar */}
       <div className="tender-sales-filter-card">
@@ -515,7 +531,26 @@ export function TenderSalesClientView({
                       #{item.id}
                     </td>
                     <td>{formatLocalDate(item.date)}</td>
-                    <td className="tender-sales-cell-bold" style={{ color: 'var(--primary)' }}>
+                    <td
+                      className="tender-sales-cell-bold tender-sales-cell-truncate"
+                      title={item.tenderId || undefined}
+                      onClick={() => {
+                        if (item.tenderId && (item.tenderId.length > 16 || item.tenderId.includes(','))) {
+                          setViewingText({
+                            title: 'Tender ID(s)',
+                            subtitle: `Tender Sale #${item.id}${item.organization ? ` • ${item.organization}` : ''}`,
+                            content: item.tenderId,
+                          });
+                        }
+                      }}
+                      style={{
+                        color: 'var(--primary)',
+                        maxWidth: '145px',
+                        ...(item.tenderId && (item.tenderId.length > 16 || item.tenderId.includes(','))
+                          ? { cursor: 'pointer', textDecoration: 'underline', textDecorationStyle: 'dotted', textUnderlineOffset: '3px' }
+                          : {}),
+                      }}
+                    >
                       {item.tenderId || '-'}
                     </td>
                     <td className="tender-sales-cell-bold">{item.organization || '-'}</td>

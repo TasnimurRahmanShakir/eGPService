@@ -19,6 +19,8 @@ export default async function CashCollectionPage({
   const cursor = sp.cursor ? Number(sp.cursor) : undefined;
   const search = typeof sp.search === 'string' ? sp.search : undefined;
   const paymentMethod = typeof sp.method === 'string' ? sp.method : undefined;
+  const fromDate = typeof sp.fromDate === 'string' ? sp.fromDate : undefined;
+  const toDate = typeof sp.toDate === 'string' ? sp.toDate : undefined;
 
   const defaultSummary: CashCollectionSummaryDto = {
     totalCollectedToday: 0,
@@ -32,6 +34,8 @@ export default async function CashCollectionPage({
     api.clients.getAll({ pageSize: 100 }, { cache: 'no-store' }).catch(() => ({ items: [] as ClientDto[] })),
     api.cashCollections.getAll({
       paymentMethod,
+      fromDate,
+      toDate,
       search,
       cursor,
       pageSize,
@@ -48,16 +52,6 @@ export default async function CashCollectionPage({
 
   return (
     <div className="admin-page-container">
-      {/* Page Header */}
-      <div>
-        <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: '#1F2937', letterSpacing: '-0.02em', margin: 0 }}>
-          Cash Collection &amp; Due Settlement
-        </h1>
-        <p style={{ fontSize: '0.875rem', color: '#64748B', marginTop: '4px' }}>
-          Voucher tracking and filtering for client payments and advance recoveries.
-        </p>
-      </div>
-
       <Suspense fallback={<div style={{ color: '#94a3b8', padding: '2rem' }}>Loading cash collection matrix...</div>}>
         <CashCollectionClientView
           clients={clientsRes.items || []}

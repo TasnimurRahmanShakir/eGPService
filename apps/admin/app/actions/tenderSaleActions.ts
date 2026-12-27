@@ -180,6 +180,8 @@ export async function fetchTenderSaleSummaryAction() {
 
 export async function fetchTenderSaleCollectionsAction(params?: {
   paymentMethod?: string;
+  fromDate?: string;
+  toDate?: string;
   search?: string;
   cursor?: number;
   pageSize?: number;

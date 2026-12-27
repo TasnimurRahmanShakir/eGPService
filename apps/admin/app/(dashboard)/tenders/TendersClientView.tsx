@@ -233,7 +233,7 @@ export function TendersClientView({
       style={{
         display: 'flex',
         flexDirection: 'column',
-        gap: '1.15rem',
+        gap: '0.75rem',
         width: '100%',
       }}
     >
@@ -242,85 +242,95 @@ export function TendersClientView({
         style={{
           display: 'flex',
           flexDirection: 'column',
-          gap: '1.15rem',
+          gap: '0.75rem',
           width: '100%',
           minWidth: 0,
         }}
       >
-        {/* Selected Date Summary & Header Bar */}
+        {/* Unified Compact Header + Search + Primary Action */}
         <div
+          className="page-header-banner"
           style={{
-            padding: '1rem 1.25rem',
-            backgroundColor: 'var(--surface, #FFFFFF)',
-            border: '1px solid var(--border, #E2E8F0)',
-            borderRadius: 'var(--radius-card, 10px)',
-            boxShadow: 'var(--shadow-sm)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             flexWrap: 'wrap',
-            gap: '1rem',
+            gap: '0.75rem',
           }}
         >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem' }}>
-              <CalendarIcon size={20} style={{ color: 'var(--primary, #4F46E5)' }} />
-              <h2
-                style={{
-                  fontSize: '1.25rem',
-                  fontWeight: 800,
-                  color: '#0F172A',
-                  letterSpacing: '-0.02em',
-                  margin: 0,
-                }}
-              >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <CalendarIcon size={18} style={{ color: 'var(--primary, #0F766E)' }} />
+              <h1 style={{ margin: 0 }}>
                 {formattedSelectedDate}
-              </h2>
+              </h1>
 
               {selectedDate && (
                 <button
                   type="button"
                   onClick={() => handleSelectDate(null)}
                   style={{
-                    fontSize: '0.75rem',
+                    fontSize: '0.72rem',
                     fontWeight: 600,
-                    color: '#4F46E5',
-                    backgroundColor: '#EEF2FF',
-                    padding: '3px 8px',
+                    color: '#0F766E',
+                    backgroundColor: '#F0FDFA',
+                    padding: '2px 7px',
                     borderRadius: '4px',
-                    border: '1px solid #C7D2FE',
+                    border: '1px solid #99F6E4',
                     cursor: 'pointer',
                   }}
                 >
                   View All Dates
                 </button>
               )}
-            </div>
-
-            <div style={{ fontSize: '0.8125rem', color: '#64748B' }}>
-              {isSwitchingDate || isRefreshing ? (
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                  <RefreshCw size={13} style={{ animation: 'spin 1s linear infinite' }} />
-                  {isSwitchingDate ? 'Loading tenders for this date...' : 'Syncing updates...'}
-                </span>
-              ) : (
-                <span>
-                  Showing <strong>{filtered.length}</strong> {filtered.length === 1 ? 'tender' : 'tenders'} closing on this date
-                </span>
-              )}
+              <span style={{ fontSize: '0.78rem', color: '#64748B', fontWeight: 500 }}>
+                {isSwitchingDate || isRefreshing ? (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                    <RefreshCw size={12} style={{ animation: 'spin 1s linear infinite' }} />
+                    {isSwitchingDate ? 'Loading...' : 'Syncing...'}
+                  </span>
+                ) : (
+                  <>({filtered.length} {filtered.length === 1 ? 'tender' : 'tenders'})</>
+                )}
+              </span>
             </div>
           </div>
 
-          {canCreateTender && (
-            <Button
-              variant="primary"
-              icon={<Plus size={16} />}
-              onClick={() => setIsCreateOpen(true)}
-              className="tenders-control-btn"
-            >
-              New Tender
-            </Button>
-          )}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', flex: '1 1 auto', justifyContent: 'flex-end', minWidth: '240px' }}>
+            <div className="tenders-search-container" style={{ maxWidth: '340px', flex: '1 1 220px' }}>
+              <Search size={16} className="search-icon" />
+              <input
+                type="text"
+                placeholder="Search Ref ID, Client, Dept, License..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="search-input"
+                style={{ height: '36px', fontSize: '0.84rem' }}
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  className="search-clear-btn"
+                  title="Clear search"
+                  aria-label="Clear search"
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
+
+            {canCreateTender && (
+              <Button
+                variant="primary"
+                icon={<Plus size={16} />}
+                onClick={() => setIsCreateOpen(true)}
+                className="tenders-control-btn"
+              >
+                New Tender
+              </Button>
+            )}
+          </div>
         </div>
 
         {/* Compact Financial Metric Cards */}
@@ -387,31 +397,6 @@ export function TendersClientView({
             <div style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--foreground, #1F2937)', marginTop: '0.15rem', fontVariantNumeric: 'tabular-nums' }}>
               {totalLicensesCount}
             </div>
-          </div>
-        </div>
-
-        {/* Search Control Bar */}
-        <div className="tenders-control-bar">
-          <div className="tenders-search-container">
-            <Search size={18} className="search-icon" />
-            <input
-              type="text"
-              placeholder="Search tenders by Ref ID, Client name, Department, or License..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="search-input"
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch('')}
-                className="search-clear-btn"
-                title="Clear search"
-                aria-label="Clear search"
-              >
-                <X size={13} />
-              </button>
-            )}
           </div>
         </div>
 

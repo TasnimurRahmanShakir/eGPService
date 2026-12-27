@@ -21,12 +21,18 @@ import { CursorPagination } from '@/components/common/CursorPagination';
 
 interface TenderSaleCollectionsTabProps {
   selectedMethod: string;
+  fromDate: string;
+  toDate: string;
+  search: string;
   isCollectOpen: boolean;
   onCloseCollect: () => void;
 }
 
 export function TenderSaleCollectionsTab({
   selectedMethod,
+  fromDate,
+  toDate,
+  search,
   isCollectOpen,
   onCloseCollect,
 }: TenderSaleCollectionsTabProps) {
@@ -38,7 +44,6 @@ export function TenderSaleCollectionsTab({
     hasPreviousPage: false,
     totalCount: 0,
   });
-  const [search, setSearch] = useState('');
   const [pageSize, setPageSize] = useState(30);
   const [cursorHistory, setCursorHistory] = useState<(number | undefined)[]>([undefined]);
   const [currentCursorIndex, setCurrentCursorIndex] = useState(0);
@@ -48,6 +53,8 @@ export function TenderSaleCollectionsTab({
     startTransition(async () => {
       const res = await fetchTenderSaleCollectionsAction({
         paymentMethod: selectedMethod === 'All' ? undefined : selectedMethod,
+        fromDate: fromDate || undefined,
+        toDate: toDate || undefined,
         search: search || undefined,
         cursor,
         pageSize,
@@ -72,7 +79,7 @@ export function TenderSaleCollectionsTab({
 
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, selectedMethod, pageSize]);
+  }, [search, selectedMethod, fromDate, toDate, pageSize]);
 
   const handleNextPage = () => {
     if (!data.nextCursor) return;
@@ -239,11 +246,9 @@ export function TenderSaleCollectionsTab({
     <>
       <div style={{ opacity: isLoading ? 0.7 : 1, transition: 'opacity 0.2s ease' }}>
         <DataTable
+          borderless
           data={data.items}
           columns={columns}
-          searchPlaceholder="Search by voucher #, sold client, tender ID, organization..."
-          searchValue={search}
-          onSearchChange={setSearch}
           emptyTitle="No tender sale collection vouchers found"
           emptySubtitle="Click 'Receive Tender Sale Collection' to collect due from sold tenders."
         />

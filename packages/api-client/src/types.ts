@@ -371,6 +371,8 @@ export interface CashCollectionSummaryDto {
   totalCollectedAllTime: number;
   totalMarketDue: number;
   totalVouchersCount: number;
+  totalCollectedLastMonth?: number;
+  dailyTrend?: number[];
 }
 
 

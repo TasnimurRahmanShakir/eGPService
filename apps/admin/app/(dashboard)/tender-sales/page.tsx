@@ -52,16 +52,6 @@ export default async function TenderSalesPage({
 
   return (
     <div className="admin-page-container">
-      {/* Page Header */}
-      <div>
-        <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: '#1F2937', letterSpacing: '-0.02em', margin: 0 }}>
-          Tender Sales
-        </h1>
-        <p style={{ fontSize: '0.875rem', color: '#64748B', marginTop: '4px' }}>
-          Tender purchase/sell transactions, investments, profits, and client receivables.
-        </p>
-      </div>
-
       <Suspense fallback={<div style={{ color: '#94a3b8', padding: '2rem' }}>Loading sales directory...</div>}>
         <TenderSalesClientView
           initialData={salesRes}

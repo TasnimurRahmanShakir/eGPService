@@ -27,6 +27,7 @@ export interface DataTableProps<T> {
   onPageChange?: (page: number) => void;
   className?: string;
   tableClassName?: string;
+  borderless?: boolean;
 }
 
 export function DataTable<T>({
@@ -45,6 +46,7 @@ export function DataTable<T>({
   onPageChange,
   className = '',
   tableClassName = '',
+  borderless = false,
 }: DataTableProps<T>) {
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -80,10 +82,10 @@ export function DataTable<T>({
         flexDirection: 'column',
         width: '100%',
         backgroundColor: 'var(--surface, #FFFFFF)',
-        border: '1px solid var(--border, #E2E8F0)',
-        borderRadius: 'var(--radius-card, 10px)',
+        border: borderless ? 'none' : '1px solid var(--border, #E5E7EB)',
+        borderRadius: borderless ? '0px' : 'var(--radius-card, 10px)',
         overflow: 'hidden',
-        boxShadow: 'var(--shadow-sm)',
+        boxShadow: borderless ? 'none' : 'var(--shadow-sm)',
       }}
       className={`egp-data-table-container ${className}`}
     >
@@ -92,17 +94,39 @@ export function DataTable<T>({
         <div
           className="egp-data-table-toolbar"
           style={{
-            padding: '1rem 1.25rem',
+            padding: '0.75rem 1rem',
+            backgroundColor: '#FFFFFF',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: '1rem',
-            borderBottom: '1px solid var(--border, #E2E8F0)',
+            gap: '0.85rem',
+            borderBottom: '1px solid #F3F4F6',
             flexWrap: 'wrap',
           }}
         >
           {onSearchChange ? (
-            <div className="egp-data-table-search" style={{ position: 'relative', width: '320px', maxWidth: '100%' }}>
+            <div className="egp-data-table-search" style={{ position: 'relative', width: '340px', maxWidth: '100%' }}>
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                style={{
+                  position: 'absolute',
+                  left: '0.75rem',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  color: 'var(--muted-foreground, #64748B)',
+                  pointerEvents: 'none',
+                }}
+              >
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
               <input
                 type="text"
                 placeholder={searchPlaceholder}
@@ -110,12 +134,12 @@ export function DataTable<T>({
                 onChange={(e) => onSearchChange(e.target.value)}
                 style={{
                   width: '100%',
-                  padding: '0.55rem 0.85rem',
-                  fontSize: '0.875rem',
+                  padding: '0.48rem 0.85rem 0.48rem 2.2rem',
+                  fontSize: '0.84rem',
                   backgroundColor: 'var(--input-bg, #FFFFFF)',
                   border: '1px solid var(--border-strong, #CBD5E1)',
-                  borderRadius: 'var(--radius-control, 8px)',
-                  color: 'var(--foreground, #1F2937)',
+                  borderRadius: 'var(--radius-control, 7px)',
+                  color: 'var(--foreground, #0F172A)',
                   outline: 'none',
                   transition: 'border-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard)',
                 }}
@@ -169,29 +193,30 @@ export function DataTable<T>({
               position: 'sticky',
               top: 0,
               zIndex: 10,
-              backgroundColor: 'var(--surface-subtle, #F1F5F9)',
-              boxShadow: '0 1px 0 var(--border, #E2E8F0)',
+              backgroundColor: '#F9FAFB',
+              boxShadow: '0 1px 0 #E5E7EB',
             }}
           >
             <tr
               style={{
-                backgroundColor: 'var(--surface-subtle, #F1F5F9)',
-                borderBottom: '1px solid var(--border, #E2E8F0)',
+                backgroundColor: '#F9FAFB',
+                borderBottom: '1px solid #E5E7EB',
               }}
             >
               {columns.map((col, idx) => (
                 <th
                   key={idx}
                   style={{
-                    padding: '0.75rem 1rem',
-                    color: 'var(--foreground-secondary, #475569)',
-                    fontWeight: 600,
-                    fontSize: '12px',
+                    padding: '0.625rem 0.9rem',
+                    color: 'var(--muted-foreground, #64748B)',
+                    fontWeight: 700,
+                    fontSize: '11px',
                     textTransform: 'uppercase',
-                    letterSpacing: '0.05em',
+                    letterSpacing: '0.06em',
                     textAlign: col.align || 'left',
                     width: col.width,
                     whiteSpace: 'nowrap',
+                    fontVariantNumeric: 'tabular-nums',
                   }}
                   className={col.className}
                 >
@@ -233,21 +258,22 @@ export function DataTable<T>({
                 <tr
                   key={keyExtractor ? keyExtractor(item, rowIdx) : rowIdx}
                   style={{
-                    borderBottom: '1px solid var(--border, #E2E8F0)',
+                    borderBottom: '1px solid #F3F4F6',
                     transition: 'background-color var(--duration-fast) var(--ease-standard)',
-                    backgroundColor: 'var(--surface, #FFFFFF)',
+                    backgroundColor: '#FFFFFF',
                   }}
-                  onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--surface-hover, #F8FAFC)')}
-                  onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'var(--surface, #FFFFFF)')}
+                  onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#F9FAFB')}
+                  onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#FFFFFF')}
                 >
                   {columns.map((col, colIdx) => (
                     <td
                       key={colIdx}
                       style={{
-                        padding: '0.85rem 1rem',
-                        color: 'var(--foreground, #1F2937)',
+                        padding: '0.68rem 0.9rem',
+                        color: 'var(--foreground, #111827)',
                         textAlign: col.align || 'left',
                         verticalAlign: 'middle',
+                        fontVariantNumeric: 'tabular-nums',
                       }}
                       className={col.className}
                     >

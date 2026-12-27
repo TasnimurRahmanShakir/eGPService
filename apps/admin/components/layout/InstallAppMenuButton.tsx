@@ -13,6 +13,7 @@ export function InstallAppMenuButton({ onAfterClick }: { onAfterClick?: () => vo
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isStandalone, setIsStandalone] = useState(false);
   const [isIos, setIsIos] = useState(false);
+  const [isMac, setIsMac] = useState(false);
   const [showGuideModal, setShowGuideModal] = useState(false);
 
   useEffect(() => {
@@ -24,8 +25,11 @@ export function InstallAppMenuButton({ onAfterClick }: { onAfterClick?: () => vo
     setIsStandalone(standalone);
 
     const ua = window.navigator.userAgent;
-    const iosDevice = /iPad|iPhone|iPod/.test(ua) && !(window as unknown as { MSStream?: unknown }).MSStream;
+    const isIpadOs = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+    const iosDevice = (/iPad|iPhone|iPod/.test(ua) || isIpadOs) && !(window as unknown as { MSStream?: unknown }).MSStream;
+    const macDesktop = /Macintosh/i.test(ua) && !iosDevice;
     setIsIos(iosDevice);
+    setIsMac(macDesktop);
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').catch(() => {});
@@ -83,8 +87,14 @@ export function InstallAppMenuButton({ onAfterClick }: { onAfterClick?: () => vo
         isOpen={showGuideModal}
         onClose={() => setShowGuideModal(false)}
         title="Install eGP Admin App"
-        subtitle={isIos ? 'Add to your iPhone / iPad Home Screen' : 'Install on your Android device'}
-        maxWidth="420px"
+        subtitle={
+          isIos
+            ? 'Add to your iPhone / iPad Home Screen'
+            : isMac
+            ? 'Add to your Mac Dock'
+            : 'Install on your device'
+        }
+        maxWidth="440px"
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           <div
@@ -122,6 +132,20 @@ export function InstallAppMenuButton({ onAfterClick }: { onAfterClick?: () => vo
               </li>
               <li>
                 Tap <strong>Add</strong> in the top-right corner.
+              </li>
+            </ol>
+          ) : isMac ? (
+            <ol style={{ margin: 0, paddingLeft: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.65rem', fontSize: '0.875rem', color: '#334155', lineHeight: 1.5 }}>
+              <li>
+                In <strong>Safari</strong>, click <strong>File</strong> in the top menu bar (or the{' '}
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', padding: '1px 6px', backgroundColor: '#F1F5F9', borderRadius: '4px', fontWeight: 600 }}>
+                  <Share size={13} /> Share
+                </span>{' '}
+                button) and select <strong>Add to Dock...</strong>.
+              </li>
+              <li>
+                If you are using <strong>Chrome / Edge</strong> on Mac, click the{' '}
+                <strong>Install</strong> icon on the right side of the address bar.
               </li>
             </ol>
           ) : (
