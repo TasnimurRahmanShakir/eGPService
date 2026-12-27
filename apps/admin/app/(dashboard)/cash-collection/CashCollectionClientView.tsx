@@ -536,6 +536,8 @@ export function CashCollectionClientView({
             backgroundColor: '#F3F4F6',
             padding: '3px',
             borderRadius: '8px',
+            maxWidth: '100%',
+            overflowX: 'auto',
           }}
         >
           {canSeeClientsTab && (
@@ -589,8 +591,8 @@ export function CashCollectionClientView({
         </div>
 
         {/* Right Controls: Search + Method Filter + Primary Action */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <div style={{ position: 'relative', width: '230px', maxWidth: '100%' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', width: '100%', maxWidth: '100%' }}>
+          <div style={{ position: 'relative', flex: '1 1 210px', minWidth: 0, maxWidth: '100%' }}>
             <Search
               size={14}
               style={{
@@ -646,41 +648,45 @@ export function CashCollectionClientView({
             ))}
           </select>
 
-          <input
-            type="date"
-            aria-label="From Date"
-            title="From Date"
-            value={fromDate}
-            onChange={(e) => setFromDate(e.target.value)}
-            style={{
-              height: '34px',
-              padding: '0 0.55rem',
-              borderRadius: '7px',
-              border: '1px solid #E5E7EB',
-              backgroundColor: '#FFFFFF',
-              color: '#374151',
-              fontSize: '0.8rem',
-              outline: 'none',
-            }}
-          />
-          <span style={{ fontSize: '0.75rem', color: '#9CA3AF' }}>to</span>
-          <input
-            type="date"
-            aria-label="To Date"
-            title="To Date"
-            value={toDate}
-            onChange={(e) => setToDate(e.target.value)}
-            style={{
-              height: '34px',
-              padding: '0 0.55rem',
-              borderRadius: '7px',
-              border: '1px solid #E5E7EB',
-              backgroundColor: '#FFFFFF',
-              color: '#374151',
-              fontSize: '0.8rem',
-              outline: 'none',
-            }}
-          />
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap', maxWidth: '100%' }}>
+            <input
+              type="date"
+              aria-label="From Date"
+              title="From Date"
+              value={fromDate}
+              onChange={(e) => setFromDate(e.target.value)}
+              style={{
+                height: '34px',
+                padding: '0 0.5rem',
+                borderRadius: '7px',
+                border: '1px solid #E5E7EB',
+                backgroundColor: '#FFFFFF',
+                color: '#374151',
+                fontSize: '0.78rem',
+                outline: 'none',
+                maxWidth: '100%',
+              }}
+            />
+            <span style={{ fontSize: '0.75rem', color: '#9CA3AF' }}>to</span>
+            <input
+              type="date"
+              aria-label="To Date"
+              title="To Date"
+              value={toDate}
+              onChange={(e) => setToDate(e.target.value)}
+              style={{
+                height: '34px',
+                padding: '0 0.5rem',
+                borderRadius: '7px',
+                border: '1px solid #E5E7EB',
+                backgroundColor: '#FFFFFF',
+                color: '#374151',
+                fontSize: '0.78rem',
+                outline: 'none',
+                maxWidth: '100%',
+              }}
+            />
+          </div>
           {(fromDate || toDate) && (
             <button
               type="button"

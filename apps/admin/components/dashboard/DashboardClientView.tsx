@@ -770,9 +770,9 @@ export function DashboardClientView({
           {canSeeFinancialKpis && (
             <>
               {/* 1. Cash Collected */}
-              <div className="dash-card" style={{ padding: '0.9rem 1.05rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.65rem' }}>
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <div className="dash-card" style={{ padding: '0.95rem 1.1rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0 }}>
                     <span style={{ width: '30px', height: '30px', borderRadius: '9px', backgroundColor: '#ECFDF5', color: '#059669', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                       <Wallet size={15} />
                     </span>
@@ -780,52 +780,52 @@ export function DashboardClientView({
                       Cash Collected
                     </span>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.45rem', marginTop: '0.45rem', flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: '1.38rem', fontWeight: 800, color: '#111827', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>
-                      ৳{formatTk(summary.cashCollected)}
-                    </span>
-                    {cashDeltaPct !== null && Math.abs(cashDeltaPct) <= 500 ? (
-                      <span
-                        style={{
-                          fontSize: '0.72rem',
-                          fontWeight: 600,
-                          color: cashDeltaPct >= 0 ? '#059669' : '#DC2626',
-                        }}
-                      >
-                        {cashDeltaPct >= 0 ? '+' : ''}
-                        {cashDeltaPct.toFixed(1)}% vs prev
-                      </span>
-                    ) : (
-                      <span style={{ fontSize: '0.72rem', color: '#6B7280', fontWeight: 500 }}>
-                        Billed {formatCompactTk(summary.totalInvoiced)}
-                      </span>
-                    )}
-                  </div>
-                  <div style={{ fontSize: '0.71rem', color: '#9CA3AF', marginTop: '0.2rem' }}>
-                    {summary.periodLabel}
+                  <div style={{ width: '68px', height: '24px', flexShrink: 0 }}>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart data={series.length > 0 ? series : [{ label: '0', collected: 0, billed: 0 }, { label: '1', collected: 0, billed: 0 }]}>
+                        <defs>
+                          <linearGradient id="sparkGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="#10B981" stopOpacity={0.28} />
+                            <stop offset="100%" stopColor="#10B981" stopOpacity={0} />
+                          </linearGradient>
+                        </defs>
+                        <Area
+                          type="monotone"
+                          dataKey="collected"
+                          stroke="#0F766E"
+                          strokeWidth={1.8}
+                          fill="url(#sparkGrad)"
+                          dot={false}
+                          isAnimationActive
+                          animationDuration={650}
+                        />
+                      </AreaChart>
+                    </ResponsiveContainer>
                   </div>
                 </div>
-                <div style={{ width: '90px', height: '34px', flexShrink: 0 }}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={series.length > 0 ? series : [{ label: '0', collected: 0, billed: 0 }, { label: '1', collected: 0, billed: 0 }]}>
-                      <defs>
-                        <linearGradient id="sparkGrad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#10B981" stopOpacity={0.28} />
-                          <stop offset="100%" stopColor="#10B981" stopOpacity={0} />
-                        </linearGradient>
-                      </defs>
-                      <Area
-                        type="monotone"
-                        dataKey="collected"
-                        stroke="#0F766E"
-                        strokeWidth={1.8}
-                        fill="url(#sparkGrad)"
-                        dot={false}
-                        isAnimationActive
-                        animationDuration={650}
-                      />
-                    </AreaChart>
-                  </ResponsiveContainer>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.45rem', marginTop: '0.45rem', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '1.38rem', fontWeight: 800, color: '#111827', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>
+                    ৳{formatTk(summary.cashCollected)}
+                  </span>
+                  {cashDeltaPct !== null && Math.abs(cashDeltaPct) <= 500 ? (
+                    <span
+                      style={{
+                        fontSize: '0.72rem',
+                        fontWeight: 600,
+                        color: cashDeltaPct >= 0 ? '#059669' : '#DC2626',
+                      }}
+                    >
+                      {cashDeltaPct >= 0 ? '+' : ''}
+                      {cashDeltaPct.toFixed(1)}% vs prev
+                    </span>
+                  ) : (
+                    <span style={{ fontSize: '0.72rem', color: '#6B7280', fontWeight: 500 }}>
+                      Billed {formatCompactTk(summary.totalInvoiced)}
+                    </span>
+                  )}
+                </div>
+                <div style={{ fontSize: '0.71rem', color: '#9CA3AF', marginTop: '0.2rem' }}>
+                  {summary.periodLabel}
                 </div>
               </div>
 
