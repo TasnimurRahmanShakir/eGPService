@@ -797,7 +797,7 @@ export function DashboardClientView({
                       </span>
                     ) : (
                       <span style={{ fontSize: '0.72rem', color: '#6B7280', fontWeight: 500 }}>
-                        Billed ৳{formatCompactTk(summary.totalInvoiced)}
+                        Billed {formatCompactTk(summary.totalInvoiced)}
                       </span>
                     )}
                   </div>
@@ -841,7 +841,7 @@ export function DashboardClientView({
                   ৳{formatTk(summary.totalMarketDue)}
                 </div>
                 <div style={{ fontSize: '0.71rem', color: '#6B7280', marginTop: '0.2rem', fontVariantNumeric: 'tabular-nums' }}>
-                  Client: ৳{formatCompactTk(summary.totalClientDue)} • Sales: ৳{formatCompactTk(summary.totalTenderSaleDue)}
+                  Client: {formatCompactTk(summary.totalClientDue)} • Sales: {formatCompactTk(summary.totalTenderSaleDue)}
                 </div>
               </div>
 
