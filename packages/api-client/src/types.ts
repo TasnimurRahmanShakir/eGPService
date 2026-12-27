@@ -518,3 +518,66 @@ export interface PaymentAccountDto {
   isActive: boolean;
 }
 
+export interface DashboardCashflowPointDto {
+  label: string;
+  collected: number;
+  billed: number;
+}
+
+export interface DashboardMethodShareDto {
+  method: string;
+  amount: number;
+  count: number;
+}
+
+export interface DashboardDebtorDto {
+  id: number;
+  name: string;
+  sourceType: string;
+  subLabel?: string | null;
+  dueAmount: number;
+}
+
+export interface DashboardClosingTenderDto {
+  id: number;
+  tenderId: string;
+  department: string;
+  closingDateTimeUtc: string;
+  clientCount: number;
+  licenseCount: number;
+}
+
+export interface DashboardWorkloadPointDto {
+  label: string;
+  tenderCount: number;
+  licenseCount: number;
+}
+
+export interface DashboardSummaryDto {
+  period: string;
+  periodLabel: string;
+  cashCollected: number;
+  previousCashCollected: number;
+  totalInvoiced: number;
+  tenderSalesRevenue: number;
+  tenderSalesInvestment: number;
+  tenderSalesNetProfit: number;
+  totalClientDue: number;
+  totalTenderSaleDue: number;
+  totalMarketDue: number;
+  totalTendersCount: number;
+  activeClientsCount: number;
+  subscribedClientsCount: number;
+  closingSoonCount: number;
+  activeLicensesCount: number;
+  pendingSubmissionsCount: number;
+  completedSubmissionsCount: number;
+  pendingBoqCount: number;
+  pendingRateCount: number;
+  cashflowSeries: DashboardCashflowPointDto[];
+  paymentMethodBreakdown: DashboardMethodShareDto[];
+  topDebtors: DashboardDebtorDto[];
+  upcomingClosings: DashboardClosingTenderDto[];
+  closingWorkloadSeries: DashboardWorkloadPointDto[];
+}
+

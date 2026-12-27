@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { DataTable, Badge, MoneyDisplay, type Column } from '@egp/ui';
+import { DataTable, MoneyDisplay, type Column } from '@egp/ui';
 import type { TenderDto } from '@egp/api-client';
 
 export function RecentTendersTable({ tenders }: { tenders: TenderDto[] }) {
@@ -9,12 +9,24 @@ export function RecentTendersTable({ tenders }: { tenders: TenderDto[] }) {
     {
       header: 'Tender ID',
       accessorKey: 'tenderId',
-      cell: (t) => <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#1F2937' }}>{t.tenderId}</span>,
+      cell: (t) => (
+        <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, color: '#0F766E' }}>
+          {t.tenderId}
+        </span>
+      ),
     },
     {
       header: 'Client',
-      accessorKey: 'clientName',
-      cell: (t) => <span style={{ color: '#0F766E', fontWeight: 600 }}>{t.clientName}</span>,
+      cell: (t) => {
+        const names =
+          t.clients
+            ?.map((c) => c.clientName)
+            .filter(Boolean)
+            .join(', ') ||
+          t.clientName ||
+          '—';
+        return <span style={{ color: '#111827', fontWeight: 600 }}>{names}</span>;
+      },
     },
     {
       header: 'Department',
@@ -23,7 +35,7 @@ export function RecentTendersTable({ tenders }: { tenders: TenderDto[] }) {
     {
       header: 'Charge (৳)',
       align: 'right',
-      cell: (t) => <MoneyDisplay amount={t.chargeAmount} size="sm" />,
+      cell: (t) => <MoneyDisplay amount={t.totalChargeAmount || t.chargeAmount} size="sm" />,
     },
   ];
 

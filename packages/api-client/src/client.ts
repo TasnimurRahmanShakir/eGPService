@@ -24,7 +24,8 @@ import {
   RoleDataScopeDto,
   UserDto,
   UserPermissionOverrideDto,
-  PortalType
+  PortalType,
+  DashboardSummaryDto
 } from './types';
 import type {
   ClientCreateInput,
@@ -512,6 +513,26 @@ export function createApiClient(customBaseUrl?: string, customHeaders?: Record<s
       delete: (id: number) =>
         request<void>(`/paymentaccounts/${id}`, {
           method: 'DELETE'
+        })
+    },
+
+    dashboard: {
+      getSummary: (
+        params?: {
+          period?: 'day' | 'month' | 'year' | 'range';
+          date?: string;
+          month?: string;
+          year?: number;
+          fromDate?: string;
+          toDate?: string;
+          tzOffsetMinutes?: number;
+        },
+        options?: RequestOptions
+      ) =>
+        request<DashboardSummaryDto>('/dashboard/summary', {
+          ...options,
+          params: { ...options?.params, ...params },
+          cache: 'no-store'
         })
     },
 
